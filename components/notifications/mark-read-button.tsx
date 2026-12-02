@@ -33,8 +33,13 @@ export function MarkNotificationsReadButton() {
   }
 
   return (
-    <Button variant="outline" onClick={markAll}>
-      Tout marquer comme lu
+    <Button
+      variant="outline"
+      size="sm"
+      className="shrink-0 touch-manipulation"
+      onClick={markAll}
+    >
+      Tout lire
     </Button>
   );
 }

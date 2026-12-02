@@ -1,13 +1,16 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { BellRing } from "lucide-react";
 import { useNotificationRealtime } from "@/components/notifications/notification-realtime-provider";
 import { Button } from "@/components/ui/button";
 
 /** Persistent prompt until this device has system notification permission. */
 export function PushEnableBanner() {
+  const pathname = usePathname();
   const { pushEnabled, enablePush, connection } = useNotificationRealtime();
-  if (pushEnabled) return null;
+  // Full-page inbox already includes the enable action.
+  if (pushEnabled || pathname.startsWith("/notifications")) return null;
 
   return (
     <div className="mb-3 flex flex-col gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
