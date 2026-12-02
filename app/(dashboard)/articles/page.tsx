@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
+import { ArticlesScanAction } from "@/components/barcode/page-scan-actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -51,13 +52,15 @@ export default async function ArticlesPage({
   let query = supabase
     .from("articles")
     .select(
-      "id, ref, designation, unit, tracking_mode, is_active, categories(name)",
+      "id, ref, designation, unit, tracking_mode, is_active, barcode, categories(name)",
     )
     .order("ref", { ascending: true });
 
   const q = params.q?.trim();
   if (q) {
-    query = query.or(`ref.ilike.%${q}%,designation.ilike.%${q}%`);
+    query = query.or(
+      `ref.ilike.%${q}%,designation.ilike.%${q}%,barcode.ilike.%${q}%`,
+    );
   }
   if (params.categorie && params.categorie !== "all") {
     query = query.eq("category_id", params.categorie);
@@ -88,12 +91,15 @@ export default async function ArticlesPage({
         title="Articles"
         description="Catalogue des références stockées et suivies par l'entrepôt."
         actions={
-          <Button asChild>
-            <Link href="/articles/nouveau">
-              <Plus className="size-4" />
-              Nouvel article
-            </Link>
-          </Button>
+          <>
+            <ArticlesScanAction />
+            <Button asChild>
+              <Link href="/articles/nouveau">
+                <Plus className="size-4" />
+                Nouvel article
+              </Link>
+            </Button>
+          </>
         }
       />
 

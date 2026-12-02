@@ -22,8 +22,37 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { CameraBarcodeDialog } from "@/components/barcode/camera-barcode-dialog";
+import { ScanBarcode } from "lucide-react";
 
 type ArticleFormValues = z.infer<typeof articleSchema>;
+
+function ArticleFormBarcodeScan({ onCode }: { onCode: (code: string) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        onClick={() => setOpen(true)}
+      >
+        <ScanBarcode className="size-3.5" />
+        Scanner
+      </Button>
+      <CameraBarcodeDialog
+        open={open}
+        onOpenChange={setOpen}
+        title="Lire le code-barres"
+        description="Le code scanné sera collé dans le champ code-barres de l'article."
+        onDetected={(code) => {
+          onCode(code);
+          notifySuccess("Code-barres renseigné", { description: code });
+        }}
+      />
+    </>
+  );
+}
 
 export function ArticleForm({
   article,
@@ -235,7 +264,14 @@ export function ArticleForm({
           <Input id="model" {...form.register("model")} />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="barcode">Code-barres</Label>
+          <div className="flex items-center justify-between gap-2">
+            <Label htmlFor="barcode">Code-barres</Label>
+            <ArticleFormBarcodeScan
+              onCode={(code) =>
+                form.setValue("barcode", code, { shouldDirty: true })
+              }
+            />
+          </div>
           <Input id="barcode" {...form.register("barcode")} />
         </div>
         <div className="space-y-2 md:col-span-2">

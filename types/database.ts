@@ -46,6 +46,26 @@ export type InventorySessionStatus =
   | "COMPLETED"
   | "CANCELLED";
 
+export type InterventionPriority = "LOW" | "NORMAL" | "HIGH" | "URGENT";
+
+export type InterventionStatus =
+  | "DRAFT"
+  | "PLANNED"
+  | "IN_PROGRESS"
+  | "COMPLETED"
+  | "CANCELLED";
+
+export type DocumentTemplateKind =
+  | "MISSION_ORDER"
+  | "INTERVENTION_REPORT"
+  | "OTHER";
+
+export type GeneratedDocumentStatus =
+  | "DRAFT"
+  | "PENDING_APPROVAL"
+  | "APPROVED"
+  | "REJECTED";
+
 export interface Profile {
   id: string;
   email: string;
@@ -311,4 +331,100 @@ export interface CurrentUser {
   profile: Profile | null;
   roles: AppRole[];
   warehouseAccess: UserWarehouseAccess[];
+}
+
+export interface Employee {
+  id: string;
+  matricule: string;
+  full_name: string;
+  job_title: string | null;
+  phone: string | null;
+  email: string | null;
+  agency_id: string | null;
+  profile_id: string | null;
+  is_active: boolean;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+  agencies?: Agency | null;
+}
+
+export interface Vehicle {
+  id: string;
+  plate_number: string;
+  label: string;
+  vehicle_type: string | null;
+  agency_id: string | null;
+  is_active: boolean;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Intervention {
+  id: string;
+  reference: string;
+  title: string;
+  intervention_date: string;
+  agency_id: string | null;
+  priority: InterventionPriority;
+  status: InterventionStatus;
+  destination: string | null;
+  objective: string | null;
+  description: string | null;
+  notes: string | null;
+  supervisor_employee_id: string | null;
+  vehicle_id: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+  agencies?: Agency | null;
+  vehicles?: Vehicle | null;
+  supervisor?: Employee | null;
+  intervention_employees?: (InterventionEmployee & { employees?: Employee })[];
+}
+
+export interface InterventionEmployee {
+  id: string;
+  intervention_id: string;
+  employee_id: string;
+  role_label: string | null;
+  created_at: string;
+}
+
+export interface DocumentTemplate {
+  id: string;
+  code: string;
+  name: string;
+  kind: DocumentTemplateKind;
+  description: string | null;
+  storage_path: string;
+  file_name: string;
+  placeholders: string[];
+  field_mapping: Record<string, string>;
+  is_active: boolean;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface GeneratedDocument {
+  id: string;
+  reference: string;
+  template_id: string;
+  intervention_id: string | null;
+  employee_id: string | null;
+  title: string;
+  status: GeneratedDocumentStatus;
+  merge_payload: Record<string, unknown>;
+  docx_storage_path: string | null;
+  pdf_storage_path: string | null;
+  approved_by: string | null;
+  approved_at: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+  document_templates?: DocumentTemplate | null;
+  employees?: Employee | null;
+  interventions?: Intervention | null;
 }

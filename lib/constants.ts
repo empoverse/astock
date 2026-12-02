@@ -7,6 +7,7 @@ import type {
   TransferStatus,
   WarehouseType,
 } from "@/types/database";
+// Intervention / document label maps are plain const objects below.
 
 export const APP_NAME = "SRM Pilot";
 export const ORG_NAME =
@@ -79,6 +80,69 @@ export const EQUIPMENT_STATUS_LABELS: Record<EquipmentStatus, string> = {
   DECOMMISSIONED: "Réformé",
 };
 
+export const INTERVENTION_PRIORITY_LABELS = {
+  LOW: "Basse",
+  NORMAL: "Normale",
+  HIGH: "Haute",
+  URGENT: "Urgente",
+} as const;
+
+export const INTERVENTION_STATUS_LABELS = {
+  DRAFT: "Brouillon",
+  PLANNED: "Planifiée",
+  IN_PROGRESS: "En cours",
+  COMPLETED: "Terminée",
+  CANCELLED: "Annulée",
+} as const;
+
+export const DOCUMENT_TEMPLATE_KIND_LABELS = {
+  MISSION_ORDER: "Ordre de mission",
+  INTERVENTION_REPORT: "Rapport d'intervention",
+  OTHER: "Autre",
+} as const;
+
+export const GENERATED_DOCUMENT_STATUS_LABELS = {
+  DRAFT: "Brouillon",
+  PENDING_APPROVAL: "En attente d'approbation",
+  APPROVED: "Approuvé",
+  REJECTED: "Rejeté",
+} as const;
+
+/** Canonical merge fields for Word templates (docxtemplater: {field_name}). */
+export const MERGE_FIELD_CATALOG: {
+  key: string;
+  label: string;
+  group: string;
+}[] = [
+  { key: "reference_document", label: "Réf. document", group: "Document" },
+  { key: "date_generation", label: "Date de génération", group: "Document" },
+  { key: "intervention_reference", label: "Réf. intervention", group: "Intervention" },
+  { key: "intervention_title", label: "Titre intervention", group: "Intervention" },
+  { key: "intervention_date", label: "Date intervention", group: "Intervention" },
+  { key: "intervention_priority", label: "Priorité", group: "Intervention" },
+  { key: "intervention_status", label: "Statut", group: "Intervention" },
+  { key: "destination", label: "Destination", group: "Intervention" },
+  { key: "objective", label: "Objectif", group: "Intervention" },
+  { key: "description", label: "Description", group: "Intervention" },
+  { key: "notes", label: "Notes", group: "Intervention" },
+  { key: "agency_code", label: "Code agence", group: "Agence" },
+  { key: "agency_name", label: "Nom agence", group: "Agence" },
+  { key: "agency_city", label: "Ville agence", group: "Agence" },
+  { key: "employee_matricule", label: "Matricule", group: "Agent" },
+  { key: "employee_full_name", label: "Nom complet", group: "Agent" },
+  { key: "employee_job_title", label: "Fonction", group: "Agent" },
+  { key: "employee_phone", label: "Téléphone", group: "Agent" },
+  { key: "employee_email", label: "E-mail", group: "Agent" },
+  { key: "supervisor_full_name", label: "Nom responsable", group: "Équipe" },
+  { key: "supervisor_matricule", label: "Matricule responsable", group: "Équipe" },
+  { key: "team_names", label: "Équipe (noms)", group: "Équipe" },
+  { key: "team_matricules", label: "Équipe (matricules)", group: "Équipe" },
+  { key: "vehicle_plate", label: "Immatriculation", group: "Véhicule" },
+  { key: "vehicle_label", label: "Véhicule", group: "Véhicule" },
+  { key: "org_name", label: "Organisme", group: "Organisation" },
+  { key: "org_short", label: "Sigle organisme", group: "Organisation" },
+];
+
 export const NAV_ITEMS = [
   {
     title: "Tableau de bord",
@@ -90,6 +154,18 @@ export const NAV_ITEMS = [
     title: "Gestion du stock",
     href: "/stock",
     icon: "Package",
+    roles: ["ADMIN", "STOCK_MANAGER", "AGENCY_MANAGER", "STOCK_OPERATOR"] as AppRole[],
+  },
+  {
+    title: "Interventions",
+    href: "/interventions",
+    icon: "ClipboardList",
+    roles: ["ADMIN", "STOCK_MANAGER", "AGENCY_MANAGER", "STOCK_OPERATOR"] as AppRole[],
+  },
+  {
+    title: "Documents",
+    href: "/documents",
+    icon: "FileText",
     roles: ["ADMIN", "STOCK_MANAGER", "AGENCY_MANAGER", "STOCK_OPERATOR"] as AppRole[],
   },
   {

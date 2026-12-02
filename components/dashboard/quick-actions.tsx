@@ -4,10 +4,10 @@ import {
   ArrowLeftRight,
   ArrowUpFromLine,
   ClipboardList,
-  Construction,
   FileText,
   ScanLine,
   SlidersHorizontal,
+  Wrench,
 } from "lucide-react";
 import type { AppRole } from "@/types/database";
 import { cn } from "@/lib/utils";
@@ -61,18 +61,16 @@ const ACTIONS: Action[] = [
     roles: ["ADMIN", "STOCK_MANAGER"],
   },
   {
-    href: "/interventions",
+    href: "/interventions/nouveau",
     label: "Intervention",
-    description: "Bientôt disponible",
-    icon: Construction,
-    disabled: true,
+    description: "Créer une mission",
+    icon: Wrench,
   },
   {
     href: "/documents",
     label: "Documents",
-    description: "Bientôt disponible",
+    description: "Modèles & ordres",
     icon: FileText,
-    disabled: true,
   },
 ];
 

@@ -8,20 +8,18 @@ import {
   ChevronRight,
   FileBarChart,
   LogOut,
-  Moon,
   Package,
   ScanLine,
   Settings,
-  Sun,
   Users,
 } from "lucide-react";
-import { useTheme } from "next-themes";
 import { createClient } from "@/lib/supabase/client";
 import { notifySuccess } from "@/lib/notify";
 import { ROLE_LABELS } from "@/lib/constants";
 import type { AppRole, CurrentUser } from "@/types/database";
 import { PageHeader } from "@/components/layout/page-header";
 import { AppLogoMark } from "@/components/layout/app-logo";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -52,7 +50,6 @@ const LINKS: {
 
 export default function ProfilPage() {
   const router = useRouter();
-  const { theme, setTheme, resolvedTheme } = useTheme();
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -143,26 +140,9 @@ export default function ProfilPage() {
         <AppLogoMark size={36} className="size-9 opacity-90" />
       </section>
 
+      <ThemeToggle />
+
       <section className="overflow-hidden rounded-2xl border">
-        <button
-          type="button"
-          className="flex w-full items-center gap-3 px-4 py-3.5 text-left touch-manipulation hover:bg-muted/50"
-          onClick={() =>
-            setTheme(resolvedTheme === "dark" ? "light" : "dark")
-          }
-        >
-          {resolvedTheme === "dark" ? (
-            <Sun className="size-5 text-muted-foreground" />
-          ) : (
-            <Moon className="size-5 text-muted-foreground" />
-          )}
-          <span className="flex-1 text-sm font-medium">
-            Thème {resolvedTheme === "dark" ? "clair" : "sombre"}
-          </span>
-          <span className="text-xs text-muted-foreground capitalize">
-            {theme === "system" ? "système" : theme}
-          </span>
-        </button>
         {visibleLinks.map((item) => {
           const Icon = item.icon;
           return (

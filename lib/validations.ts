@@ -133,3 +133,55 @@ export const userCreateSchema = z.object({
   roles: z.array(z.enum(["ADMIN", "STOCK_MANAGER", "AGENCY_MANAGER", "STOCK_OPERATOR"])).min(1),
   warehouse_ids: z.array(z.string().uuid()).default([]),
 });
+
+export const employeeSchema = z.object({
+  matricule: z.string().min(1, "Matricule requis").max(40),
+  full_name: z.string().min(2, "Nom requis"),
+  job_title: z.string().optional().nullable(),
+  phone: z.string().optional().nullable(),
+  email: z.string().email().optional().nullable().or(z.literal("")),
+  agency_id: z.string().uuid().optional().nullable(),
+  is_active: z.boolean().default(true),
+  notes: z.string().optional().nullable(),
+});
+
+export const vehicleSchema = z.object({
+  plate_number: z.string().min(2, "Immatriculation requise").max(20),
+  label: z.string().min(2, "Libellé requis"),
+  vehicle_type: z.string().optional().nullable(),
+  agency_id: z.string().uuid().optional().nullable(),
+  is_active: z.boolean().default(true),
+  notes: z.string().optional().nullable(),
+});
+
+export const interventionSchema = z.object({
+  title: z.string().min(2, "Titre requis"),
+  intervention_date: z.string().min(1, "Date requise"),
+  agency_id: z.string().uuid().optional().nullable(),
+  priority: z.enum(["LOW", "NORMAL", "HIGH", "URGENT"]).default("NORMAL"),
+  destination: z.string().optional().nullable(),
+  objective: z.string().optional().nullable(),
+  description: z.string().optional().nullable(),
+  notes: z.string().optional().nullable(),
+  supervisor_employee_id: z.string().uuid().optional().nullable(),
+  vehicle_id: z.string().uuid().optional().nullable(),
+  employee_ids: z.array(z.string().uuid()).default([]),
+  status: z
+    .enum(["DRAFT", "PLANNED", "IN_PROGRESS", "COMPLETED", "CANCELLED"])
+    .default("DRAFT"),
+});
+
+export const documentTemplateMetaSchema = z.object({
+  code: z.string().min(2).max(40),
+  name: z.string().min(2),
+  kind: z.enum(["MISSION_ORDER", "INTERVENTION_REPORT", "OTHER"]).default("MISSION_ORDER"),
+  description: z.string().optional().nullable(),
+  field_mapping: z.record(z.string(), z.string()).default({}),
+  is_active: z.boolean().default(true),
+});
+
+export const generateMissionOrdersSchema = z.object({
+  intervention_id: z.string().uuid(),
+  template_id: z.string().uuid(),
+  employee_ids: z.array(z.string().uuid()).optional(),
+});

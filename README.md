@@ -2,7 +2,9 @@
 
 Application mobile-first de gestion de stock et opérations terrain pour la **Société Régionale Multiservices – Tanger-Tétouan-Al Hoceïma (SRM-TTA)**.
 
-Elle gère le stock principal et les dépôts d’agences : catalogue articles (quantité ou n° de série), entrées / sorties / ajustements, transferts, inventaires, scan code-barres (caméra), et exports PDF / Excel. Les modules Interventions et Documents sont en préparation.
+Elle gère le stock principal et les dépôts d’agences : catalogue articles (quantité ou n° de série), entrées / sorties / ajustements, transferts, inventaires, scan code-barres (caméra), et exports PDF / Excel.
+
+**Interventions & ordres de mission** remplacent le publipostage Excel → Word : saisie mobile, modèles `.docx` officiels, génération Word (mise en page conservée) + PDF, historique et approbation. L’import Excel agents reste **optionnel**.
 
 ## Stack
 

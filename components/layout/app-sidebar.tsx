@@ -10,6 +10,7 @@ import {
   Cpu,
   Factory,
   FileBarChart,
+  FileText,
   LayoutDashboard,
   Package,
   Settings,
@@ -36,6 +37,7 @@ import { NAV_ITEMS, ROLE_LABELS } from "@/lib/constants";
 import type { AppRole, CurrentUser } from "@/types/database";
 import { Badge } from "@/components/ui/badge";
 import { AppLogo } from "@/components/layout/app-logo";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 const ICONS: Record<string, LucideIcon> = {
   LayoutDashboard,
@@ -49,6 +51,7 @@ const ICONS: Record<string, LucideIcon> = {
   Factory,
   ClipboardList,
   FileBarChart,
+  FileText,
   Users,
   Settings,
 };
@@ -97,6 +100,7 @@ export function AppSidebar({ user }: { user: CurrentUser }) {
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter className="safe-pb border-t border-sidebar-border p-3">
+        <ThemeToggle />
         <div className="flex min-w-0 flex-col gap-1 px-1">
           <p className="truncate text-sm font-medium">
             {user.profile?.full_name ?? user.email}

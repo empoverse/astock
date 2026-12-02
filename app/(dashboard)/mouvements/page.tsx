@@ -3,6 +3,7 @@ import { ArrowDownToLine, ArrowUpFromLine } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
+import { MovementsScanAction } from "@/components/barcode/page-scan-actions";
 import { MovementTypeBadge } from "@/components/shared/status-badge";
 import { formatDateTime } from "@/lib/format";
 import { Button } from "@/components/ui/button";
@@ -35,6 +36,7 @@ export default async function MouvementsPage() {
         description="Consultation seule. Pour créer une opération, utilisez Entrée ou Sortie."
         actions={
           <>
+            <MovementsScanAction />
             <Button asChild>
               <Link href="/stock/reception">
                 <ArrowDownToLine />
