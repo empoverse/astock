@@ -11,13 +11,21 @@ import {
 } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
-import { notifyInfo } from "@/lib/notify";
+import { notifyInfo, notifyError } from "@/lib/notify";
+import {
+  ensureServiceWorker,
+  showNotificationViaSW,
+  subscribeDevicePush,
+} from "@/lib/push/register-client";
 import type { Notification } from "@/types/database";
+
+type ConnectionState = "connecting" | "connected" | "disconnected";
 
 type NotificationRealtimeContextValue = {
   unreadCount: number;
   latest: Notification[];
   pushEnabled: boolean;
+  connection: ConnectionState;
   enablePush: () => Promise<void>;
   refreshUnread: () => Promise<void>;
   markAllReadLocal: () => void;
@@ -55,32 +63,26 @@ function playSoftChime() {
     gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.25);
     osc.stop(ctx.currentTime + 0.26);
   } catch {
-    // ignore audio failures
+    // ignore
   }
 }
 
-async function showBrowserPush(n: Notification) {
-  if (typeof window === "undefined" || !("Notification" in window)) return;
-  if (Notification.permission !== "granted") return;
-  try {
-    const registration = await navigator.serviceWorker?.getRegistration();
-    const title = n.title;
-    const options: NotificationOptions = {
-      body: n.body ?? undefined,
-      tag: n.id,
-      data: { link: n.link },
-      icon: "/icons/icon-192.png",
-      badge: "/icons/icon-192.png",
-    };
-    if (registration?.showNotification) {
-      await registration.showNotification(title, options);
-    } else {
-      // Fallback when no SW (still works on many mobile browsers in foreground).
-      new Notification(title, options);
-    }
-  } catch {
-    // permission / browser limits
+async function deliverToDevice(n: Notification) {
+  await showNotificationViaSW(n.title, {
+    body: n.body ?? undefined,
+    tag: n.id,
+    data: { link: n.link || "/notifications" },
+    icon: "/icons/icon-192.png",
+    badge: "/icons/icon-192.png",
+  });
+  notifyInfo(n.title, {
+    description: n.body ?? undefined,
+    next: n.link ? "Touchez la notification pour ouvrir" : undefined,
+  });
+  if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+    navigator.vibrate([60, 40, 60]);
   }
+  playSoftChime();
 }
 
 export function NotificationRealtimeProvider({
@@ -93,7 +95,10 @@ export function NotificationRealtimeProvider({
   const [unreadCount, setUnreadCount] = useState(0);
   const [latest, setLatest] = useState<Notification[]>([]);
   const [pushEnabled, setPushEnabled] = useState(false);
+  const [connection, setConnection] = useState<ConnectionState>("connecting");
+  const [reconnectToken, setReconnectToken] = useState(0);
   const channelRef = useRef<RealtimeChannel | null>(null);
+  const seenIdsRef = useRef<Set<string>>(new Set());
 
   const refreshUnread = useCallback(async () => {
     const supabase = createClient();
@@ -114,13 +119,25 @@ export function NotificationRealtimeProvider({
   }, [userId]);
 
   const enablePush = useCallback(async () => {
-    if (typeof window === "undefined" || !("Notification" in window)) return;
-    const result = await Notification.requestPermission();
-    setPushEnabled(result === "granted");
-    if (result === "granted") {
-      notifyInfo("Notifications activées", {
-        description: "Les alertes stock et interventions arriveront en direct.",
-      });
+    try {
+      const ok = await subscribeDevicePush();
+      setPushEnabled(ok);
+      if (ok) {
+        void fetch("/api/push/sync-config", { method: "POST" });
+        notifyInfo("Push activé sur cet appareil", {
+          description:
+            "WebSocket temps réel + notifications système sur mobile.",
+          next: "iPhone: ajoutez l’app à l’écran d’accueil (PWA).",
+        });
+      } else {
+        notifyError(
+          new Error("Permission refusée"),
+          "Notifications bloquées",
+          "Autorisez les notifications dans les réglages du navigateur.",
+        );
+      }
+    } catch (err) {
+      notifyError(err, "Activation push impossible");
     }
   }, []);
 
@@ -130,6 +147,7 @@ export function NotificationRealtimeProvider({
   }, []);
 
   useEffect(() => {
+    void ensureServiceWorker();
     if (typeof window !== "undefined" && "Notification" in window) {
       setPushEnabled(Notification.permission === "granted");
     }
@@ -138,8 +156,10 @@ export function NotificationRealtimeProvider({
 
   useEffect(() => {
     const supabase = createClient();
+    setConnection("connecting");
+
     const channel = supabase
-      .channel(`notifications:${userId}`)
+      .channel(`notifications-ws:${userId}:${reconnectToken}`)
       .on(
         "postgres_changes",
         {
@@ -150,17 +170,14 @@ export function NotificationRealtimeProvider({
         },
         (payload) => {
           const row = payload.new as Notification;
+          if (seenIdsRef.current.has(row.id)) return;
+          seenIdsRef.current.add(row.id);
+          if (seenIdsRef.current.size > 200) {
+            seenIdsRef.current = new Set([...seenIdsRef.current].slice(-100));
+          }
           setUnreadCount((c) => c + 1);
           setLatest((prev) => [row, ...prev].slice(0, 8));
-          notifyInfo(row.title, {
-            description: row.body ?? undefined,
-            next: row.link ? "Ouvrir depuis Notifications" : undefined,
-          });
-          if (typeof navigator !== "undefined" && "vibrate" in navigator) {
-            navigator.vibrate([40, 30, 40]);
-          }
-          playSoftChime();
-          void showBrowserPush(row);
+          void deliverToDevice(row);
         },
       )
       .on(
@@ -175,20 +192,47 @@ export function NotificationRealtimeProvider({
           void refreshUnread();
         },
       )
-      .subscribe();
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") setConnection("connected");
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          setConnection("disconnected");
+        }
+        if (status === "CLOSED") setConnection("disconnected");
+      });
 
     channelRef.current = channel;
+
+    function onVisible() {
+      if (document.visibilityState === "visible") {
+        void refreshUnread();
+        if (channelRef.current?.state !== "joined") {
+          setReconnectToken((n) => n + 1);
+        }
+      }
+    }
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("online", onVisible);
+
     return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("online", onVisible);
       void supabase.removeChannel(channel);
       channelRef.current = null;
     };
-  }, [userId, refreshUnread]);
+  }, [userId, refreshUnread, reconnectToken]);
+
+  useEffect(() => {
+    if (connection !== "disconnected") return;
+    const t = window.setTimeout(() => setReconnectToken((n) => n + 1), 3000);
+    return () => window.clearTimeout(t);
+  }, [connection]);
 
   const value = useMemo(
     () => ({
       unreadCount,
       latest,
       pushEnabled,
+      connection,
       enablePush,
       refreshUnread,
       markAllReadLocal,
@@ -197,6 +241,7 @@ export function NotificationRealtimeProvider({
       unreadCount,
       latest,
       pushEnabled,
+      connection,
       enablePush,
       refreshUnread,
       markAllReadLocal,

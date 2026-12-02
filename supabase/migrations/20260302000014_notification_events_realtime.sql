@@ -32,7 +32,7 @@ begin
 end;
 $$;
 
--- New article → stock roles
+-- New article → stock roles (include actor so solo admins still see the alert)
 create or replace function private.trg_notify_article_created()
 returns trigger
 language plpgsql
@@ -41,11 +41,11 @@ set search_path = public
 as $$
 begin
   perform private.notify_roles(
-    array['ADMIN', 'STOCK_MANAGER', 'AGENCY_MANAGER']::public.app_role[],
+    array['ADMIN', 'STOCK_MANAGER', 'AGENCY_MANAGER', 'STOCK_OPERATOR']::public.app_role[],
     'Nouvel article',
     format('%s — %s', new.ref, new.designation),
     '/articles/' || new.id::text,
-    true,
+    false,
     'CREATE'
   );
   return new;
@@ -75,7 +75,7 @@ begin
     'Nouvelle intervention',
     format('%s — %s', new.reference, new.title),
     '/interventions/' || new.id::text,
-    true,
+    false,
     'INTERVENTION'
   );
   return new;

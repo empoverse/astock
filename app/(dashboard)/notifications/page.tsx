@@ -23,7 +23,7 @@ export default async function NotificationsPage() {
     <div>
       <PageHeader
         title="Notifications"
-        description="Alertes temps réel : créations, stocks bas, transferts et interventions."
+        description="Alertes WebSocket en direct sur tous les appareils connectés. Sur mobile, activez Push dans la cloche et (iPhone) ajoutez l’app à l’écran d’accueil."
         actions={<MarkNotificationsReadButton />}
       />
 

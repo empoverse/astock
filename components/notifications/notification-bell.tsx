@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Bell, BellRing } from "lucide-react";
+import { Bell, BellRing, Wifi, WifiOff } from "lucide-react";
 import { useNotificationRealtime } from "@/components/notifications/notification-realtime-provider";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,7 +16,7 @@ import { formatRelative } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export function NotificationBell() {
-  const { unreadCount, latest, pushEnabled, enablePush } =
+  const { unreadCount, latest, pushEnabled, connection, enablePush } =
     useNotificationRealtime();
 
   return (
@@ -38,35 +38,57 @@ export function NotificationBell() {
             <Bell className="size-4" />
           )}
           {unreadCount > 0 ? (
-            <span
-              className={cn(
-                "absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-destructive-foreground",
-              )}
-            >
+            <span className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-destructive-foreground">
               {unreadCount > 9 ? "9+" : unreadCount}
             </span>
           ) : null}
+          <span
+            className={cn(
+              "absolute bottom-1 right-1 size-1.5 rounded-full",
+              connection === "connected"
+                ? "bg-emerald-500"
+                : connection === "connecting"
+                  ? "bg-amber-400"
+                  : "bg-destructive",
+            )}
+            title={
+              connection === "connected"
+                ? "WebSocket connecté"
+                : connection === "connecting"
+                  ? "Connexion…"
+                  : "WebSocket déconnecté"
+            }
+          />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-80">
         <DropdownMenuLabel className="flex items-center justify-between gap-2">
           <span>Notifications</span>
+          <span className="flex items-center gap-1 text-[10px] font-normal text-muted-foreground">
+            {connection === "connected" ? (
+              <Wifi className="size-3 text-emerald-500" />
+            ) : (
+              <WifiOff className="size-3 text-destructive" />
+            )}
+            {connection === "connected" ? "WS live" : "WS…"}
+          </span>
+        </DropdownMenuLabel>
+        <div className="px-2 pb-2">
           {!pushEnabled ? (
             <Button
               type="button"
               size="sm"
-              variant="secondary"
-              className="h-7 text-xs"
+              className="h-8 w-full text-xs"
               onClick={() => void enablePush()}
             >
-              Activer push
+              Activer push sur cet appareil
             </Button>
           ) : (
-            <span className="text-[10px] font-normal text-muted-foreground">
-              Temps réel ON
-            </span>
+            <p className="rounded-md bg-muted/60 px-2 py-1.5 text-[11px] text-muted-foreground">
+              Push ON — cet appareil reçoit les alertes (WebSocket + système).
+            </p>
           )}
-        </DropdownMenuLabel>
+        </div>
         <DropdownMenuSeparator />
         {latest.length === 0 ? (
           <p className="px-2 py-6 text-center text-sm text-muted-foreground">

@@ -323,9 +323,11 @@ export type NotificationKind =
   | "INFO"
   | "CREATE"
   | "UPDATE"
+  | "DELETE"
   | "LOW_STOCK"
   | "TRANSFER"
-  | "INTERVENTION";
+  | "INTERVENTION"
+  | "MOVEMENT";
 
 export interface Notification {
   id: string;
