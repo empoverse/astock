@@ -71,21 +71,26 @@ export default async function DocumentsPage({
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Documents"
-        description="Modèles Word officiels, agents, et historique des ordres générés — sans mail merge Excel."
+        title="Documents & communication"
+        description="Modèles Word, génération PDF et historique documentaire — hors module stock."
         actions={
-          <Button asChild variant="outline">
-            <Link href="/interventions/nouveau">Nouvelle intervention</Link>
-          </Button>
+          <>
+            <Button asChild variant="outline">
+              <Link href="/personnel">Personnel</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/ordres-mission">Ordres de mission</Link>
+            </Button>
+          </>
         }
       />
 
       <div className="flex gap-2 overflow-x-auto pb-1">
         {(
           [
-            ["generated", "Générés"],
+            ["generated", "Historique"],
             ["templates", "Modèles Word"],
-            ["agents", "Agents"],
+            ["agents", "Import agents"],
           ] as const
         ).map(([key, label]) => (
           <Button

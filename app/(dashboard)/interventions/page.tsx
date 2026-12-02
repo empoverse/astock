@@ -35,14 +35,19 @@ export default async function InterventionsPage() {
     <div className="space-y-4">
       <PageHeader
         title="Interventions"
-        description="Saisie mobile, équipe et génération d'ordres de mission sans Excel."
+        description="Module Interventions — missions terrain, distinct de la gestion du stock."
         actions={
-          <Button asChild>
-            <Link href="/interventions/nouveau">
-              <Plus />
-              Nouvelle intervention
-            </Link>
-          </Button>
+          <>
+            <Button asChild variant="outline">
+              <Link href="/planning">Planning</Link>
+            </Button>
+            <Button asChild>
+              <Link href="/interventions/nouveau">
+                <Plus />
+                Nouvelle intervention
+              </Link>
+            </Button>
+          </>
         }
       />
 

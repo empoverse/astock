@@ -73,8 +73,8 @@ export default async function StockPage({
   return (
     <>
     <PageHeader
-      title="Gestion du stock"
-      description="Soldes par dépôt. Enregistrez une entrée (réception) ou une sortie, ou ajustez un solde."
+      title="Tableau de stock"
+      description="Module Stock — soldes par dépôt. Entrées, sorties et ajustements (hors interventions)."
       actions={
         <>
           <Button asChild>

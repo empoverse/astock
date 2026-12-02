@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/layout/page-header";
 import { ArticleForm } from "@/components/articles/article-form";
 import { Badge } from "@/components/ui/badge";
-import type { Article, Category, Subcategory } from "@/types/database";
+import type { Article, Category, Marque, Subcategory } from "@/types/database";
 
 export async function generateMetadata({
   params,
@@ -33,20 +33,29 @@ export default async function ArticleDetailPage({
   const { id } = await params;
   const supabase = await createClient();
 
-  const [{ data: article }, { data: categories }, { data: subcategories }] =
-    await Promise.all([
-      supabase.from("articles").select("*").eq("id", id).maybeSingle(),
-      supabase
-        .from("categories")
-        .select("*")
-        .eq("is_active", true)
-        .order("sort_order", { ascending: true }),
-      supabase
-        .from("subcategories")
-        .select("*")
-        .eq("is_active", true)
-        .order("sort_order", { ascending: true }),
-    ]);
+  const [
+    { data: article },
+    { data: categories },
+    { data: subcategories },
+    { data: marques },
+  ] = await Promise.all([
+    supabase.from("articles").select("*").eq("id", id).maybeSingle(),
+    supabase
+      .from("categories")
+      .select("*")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true }),
+    supabase
+      .from("subcategories")
+      .select("*")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true }),
+    supabase
+      .from("marques")
+      .select("*")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true }),
+  ]);
 
   if (!article) notFound();
 
@@ -67,6 +76,7 @@ export default async function ArticleDetailPage({
         article={typedArticle}
         categories={(categories ?? []) as Category[]}
         subcategories={(subcategories ?? []) as Subcategory[]}
+        marques={(marques ?? []) as Marque[]}
       />
     </div>
   );

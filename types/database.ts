@@ -2,7 +2,10 @@ export type AppRole =
   | "ADMIN"
   | "STOCK_MANAGER"
   | "AGENCY_MANAGER"
-  | "STOCK_OPERATOR";
+  | "STOCK_OPERATOR"
+  | "INTERVENTION_MANAGER"
+  | "FIELD_AGENT"
+  | "DOCUMENT_MANAGER";
 
 export type WarehouseType = "PRIMARY" | "AGENCY";
 
@@ -128,6 +131,16 @@ export interface Category {
   created_at: string;
 }
 
+export interface Marque {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  is_active: boolean;
+  sort_order: number;
+  created_at: string;
+}
+
 export interface Subcategory {
   id: string;
   category_id: string;
@@ -159,6 +172,7 @@ export interface Article {
   designation_detail: string | null;
   category_id: string | null;
   subcategory_id: string | null;
+  marque_id: string | null;
   description: string | null;
   unit: string;
   brand: string | null;
@@ -176,6 +190,7 @@ export interface Article {
   updated_at: string;
   categories?: Category | null;
   subcategories?: Subcategory | null;
+  marques?: Marque | null;
 }
 
 export interface EquipmentUnit {
@@ -304,6 +319,14 @@ export interface InventorySession {
   warehouses?: Warehouse;
 }
 
+export type NotificationKind =
+  | "INFO"
+  | "CREATE"
+  | "UPDATE"
+  | "LOW_STOCK"
+  | "TRANSFER"
+  | "INTERVENTION";
+
 export interface Notification {
   id: string;
   user_id: string;
@@ -311,6 +334,7 @@ export interface Notification {
   body: string | null;
   link: string | null;
   is_read: boolean;
+  kind?: NotificationKind;
   created_at: string;
 }
 

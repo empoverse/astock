@@ -23,7 +23,7 @@ export default async function NotificationsPage() {
     <div>
       <PageHeader
         title="Notifications"
-        description="Alertes de transferts, stocks bas et opérations."
+        description="Alertes temps réel : créations, stocks bas, transferts et interventions."
         actions={<MarkNotificationsReadButton />}
       />
 

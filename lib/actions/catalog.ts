@@ -6,6 +6,7 @@ import {
   agencySchema,
   articleSchema,
   categorySchema,
+  marqueSchema,
   subcategorySchema,
   supplierSchema,
   warehouseSchema,
@@ -64,6 +65,18 @@ export async function upsertSubcategory(input: unknown, id?: string) {
   revalidatePath("/categories");
 }
 
+export async function upsertMarque(input: unknown, id?: string) {
+  await requireManager();
+  const data = marqueSchema.parse(input);
+  const supabase = await createClient();
+  const { error } = id
+    ? await supabase.from("marques").update(data).eq("id", id)
+    : await supabase.from("marques").insert(data);
+  if (error) throw new Error(error.message);
+  revalidatePath("/marques");
+  revalidatePath("/articles");
+}
+
 export async function upsertArticle(input: unknown, id?: string) {
   const user = await requireManager();
   const data = articleSchema.parse(input);
@@ -93,12 +106,19 @@ export async function upsertSupplier(input: unknown, id?: string) {
 }
 
 const ENTITY_PATHS: Record<
-  "articles" | "categories" | "subcategories" | "agencies" | "warehouses" | "suppliers",
+  | "articles"
+  | "categories"
+  | "subcategories"
+  | "marques"
+  | "agencies"
+  | "warehouses"
+  | "suppliers",
   string[]
 > = {
   articles: ["/articles"],
   categories: ["/categories", "/articles"],
   subcategories: ["/categories", "/articles"],
+  marques: ["/marques", "/articles"],
   agencies: ["/agences"],
   warehouses: ["/agences", "/stock"],
   suppliers: ["/fournisseurs", "/stock"],
@@ -109,6 +129,7 @@ export async function setEntityActive(
     | "articles"
     | "categories"
     | "subcategories"
+    | "marques"
     | "agencies"
     | "warehouses"
     | "suppliers",
@@ -130,6 +151,7 @@ export async function deleteEntity(
     | "articles"
     | "categories"
     | "subcategories"
+    | "marques"
     | "agencies"
     | "warehouses"
     | "suppliers",

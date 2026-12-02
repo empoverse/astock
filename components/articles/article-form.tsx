@@ -9,7 +9,7 @@ import { articleSchema } from "@/lib/validations";
 import { upsertArticle } from "@/lib/actions/catalog";
 import { notifyError, notifySuccess } from "@/lib/notify";
 import { TRACKING_MODE_LABELS } from "@/lib/constants";
-import type { Article, Category, Subcategory } from "@/types/database";
+import type { Article, Category, Marque, Subcategory } from "@/types/database";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -58,11 +58,13 @@ export function ArticleForm({
   article,
   categories,
   subcategories,
+  marques,
   initialBarcode,
 }: {
   article?: Article | null;
   categories: Category[];
   subcategories: Subcategory[];
+  marques: Marque[];
   /** Prefill barcode (e.g. from camera scan → create flow). */
   initialBarcode?: string | null;
 }) {
@@ -75,6 +77,7 @@ export function ArticleForm({
     designation_detail: article?.designation_detail ?? "",
     category_id: article?.category_id ?? null,
     subcategory_id: article?.subcategory_id ?? null,
+    marque_id: article?.marque_id ?? null,
     description: article?.description ?? "",
     unit: article?.unit ?? "U",
     brand: article?.brand ?? "",
@@ -200,6 +203,27 @@ export function ArticleForm({
           </Select>
         </div>
         <div className="space-y-2">
+          <Label>Marque</Label>
+          <Select
+            value={form.watch("marque_id") ?? "none"}
+            onValueChange={(value) =>
+              form.setValue("marque_id", value === "none" ? null : value)
+            }
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Choisir une marque" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">— Aucune —</SelectItem>
+              {marques.map((m) => (
+                <SelectItem key={m.id} value={m.id}>
+                  {m.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-2">
           <Label>Sous-catégorie</Label>
           <Select
             value={form.watch("subcategory_id") ?? "none"}
@@ -255,7 +279,7 @@ export function ArticleForm({
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="brand">Marque</Label>
+          <Label htmlFor="brand">Affectation</Label>
           <Input id="brand" {...form.register("brand")} />
         </div>
         <div className="space-y-2">

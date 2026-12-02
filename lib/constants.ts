@@ -13,14 +13,40 @@ export const APP_NAME = "SRM Pilot";
 export const ORG_NAME =
   "Société Régionale Multiservices – Tanger-Tétouan-Al Hoceïma";
 export const ORG_SHORT = "SRM-TTA";
-export const APP_TAGLINE = "Gestion du stock & opérations terrain";
+export const APP_TAGLINE = "Stock · Interventions · Ordres de mission";
 
 export const ROLE_LABELS: Record<AppRole, string> = {
   ADMIN: "Administrateur",
   STOCK_MANAGER: "Gestionnaire de stock",
   AGENCY_MANAGER: "Responsable d'agence",
   STOCK_OPERATOR: "Opérateur de stock",
+  INTERVENTION_MANAGER: "Responsable interventions",
+  FIELD_AGENT: "Agent terrain",
+  DOCUMENT_MANAGER: "Gestionnaire documents",
 };
+
+/** Role groups shown when assigning permissions (independent modules). */
+export const ROLE_MODULE_GROUPS: {
+  module: string;
+  roles: AppRole[];
+}[] = [
+  {
+    module: "Stock",
+    roles: ["STOCK_MANAGER", "STOCK_OPERATOR"],
+  },
+  {
+    module: "Interventions",
+    roles: ["INTERVENTION_MANAGER", "FIELD_AGENT"],
+  },
+  {
+    module: "Documents / missions",
+    roles: ["DOCUMENT_MANAGER"],
+  },
+  {
+    module: "Agence / transverse",
+    roles: ["AGENCY_MANAGER", "ADMIN"],
+  },
+];
 
 export const CONDITION_LABELS: Record<EquipmentCondition, string> = {
   NEW: "Neuf",
@@ -143,95 +169,231 @@ export const MERGE_FIELD_CATALOG: {
   { key: "org_short", label: "Sigle organisme", group: "Organisation" },
 ];
 
-export const NAV_ITEMS = [
+export type NavItem = {
+  title: string;
+  href: string;
+  icon: string;
+  roles: AppRole[];
+};
+
+export type NavSection = {
+  id: string;
+  label: string;
+  items: NavItem[];
+};
+
+/** Sidebar / More menu — stock and interventions are separate sections. */
+export const NAV_SECTIONS: NavSection[] = [
   {
-    title: "Tableau de bord",
-    href: "/tableau-de-bord",
-    icon: "LayoutDashboard",
-    roles: ["ADMIN", "STOCK_MANAGER", "AGENCY_MANAGER", "STOCK_OPERATOR"] as AppRole[],
+    id: "dashboard",
+    label: "Tableau de bord",
+    items: [
+      {
+        title: "Vue d'ensemble",
+        href: "/tableau-de-bord",
+        icon: "LayoutDashboard",
+        roles: [
+          "ADMIN",
+          "STOCK_MANAGER",
+          "AGENCY_MANAGER",
+          "STOCK_OPERATOR",
+          "INTERVENTION_MANAGER",
+          "FIELD_AGENT",
+          "DOCUMENT_MANAGER",
+        ],
+      },
+      {
+        title: "Notifications",
+        href: "/notifications",
+        icon: "Bell",
+        roles: [
+          "ADMIN",
+          "STOCK_MANAGER",
+          "AGENCY_MANAGER",
+          "STOCK_OPERATOR",
+          "INTERVENTION_MANAGER",
+          "FIELD_AGENT",
+          "DOCUMENT_MANAGER",
+        ],
+      },
+    ],
   },
   {
-    title: "Gestion du stock",
-    href: "/stock",
-    icon: "Package",
-    roles: ["ADMIN", "STOCK_MANAGER", "AGENCY_MANAGER", "STOCK_OPERATOR"] as AppRole[],
+    id: "stock",
+    label: "Gestion du stock",
+    items: [
+      {
+        title: "Tableau stock",
+        href: "/stock",
+        icon: "Package",
+        roles: ["ADMIN", "STOCK_MANAGER", "AGENCY_MANAGER", "STOCK_OPERATOR"],
+      },
+      {
+        title: "Articles",
+        href: "/articles",
+        icon: "Boxes",
+        roles: ["ADMIN", "STOCK_MANAGER", "AGENCY_MANAGER", "STOCK_OPERATOR"],
+      },
+      {
+        title: "Catégories",
+        href: "/categories",
+        icon: "Tags",
+        roles: ["ADMIN", "STOCK_MANAGER"],
+      },
+      {
+        title: "Marques",
+        href: "/marques",
+        icon: "Award",
+        roles: ["ADMIN", "STOCK_MANAGER"],
+      },
+      {
+        title: "Équipements",
+        href: "/equipements",
+        icon: "Cpu",
+        roles: ["ADMIN", "STOCK_MANAGER", "AGENCY_MANAGER", "STOCK_OPERATOR"],
+      },
+      {
+        title: "Entrées / sorties",
+        href: "/mouvements",
+        icon: "ArrowLeftRight",
+        roles: ["ADMIN", "STOCK_MANAGER", "AGENCY_MANAGER", "STOCK_OPERATOR"],
+      },
+      {
+        title: "Transferts",
+        href: "/transferts",
+        icon: "Truck",
+        roles: ["ADMIN", "STOCK_MANAGER", "AGENCY_MANAGER", "STOCK_OPERATOR"],
+      },
+      {
+        title: "Inventaires",
+        href: "/inventaires",
+        icon: "ClipboardCheck",
+        roles: ["ADMIN", "STOCK_MANAGER", "AGENCY_MANAGER"],
+      },
+      {
+        title: "Fournisseurs",
+        href: "/fournisseurs",
+        icon: "Factory",
+        roles: ["ADMIN", "STOCK_MANAGER"],
+      },
+      {
+        title: "Rapports stock",
+        href: "/rapports",
+        icon: "FileBarChart",
+        roles: ["ADMIN", "STOCK_MANAGER", "AGENCY_MANAGER"],
+      },
+    ],
   },
   {
-    title: "Interventions",
-    href: "/interventions",
-    icon: "ClipboardList",
-    roles: ["ADMIN", "STOCK_MANAGER", "AGENCY_MANAGER", "STOCK_OPERATOR"] as AppRole[],
+    id: "interventions",
+    label: "Gestion des interventions",
+    items: [
+      {
+        title: "Interventions du jour",
+        href: "/interventions",
+        icon: "Wrench",
+        roles: [
+          "ADMIN",
+          "AGENCY_MANAGER",
+          "INTERVENTION_MANAGER",
+          "FIELD_AGENT",
+        ],
+      },
+      {
+        title: "Planning",
+        href: "/planning",
+        icon: "CalendarDays",
+        roles: [
+          "ADMIN",
+          "AGENCY_MANAGER",
+          "INTERVENTION_MANAGER",
+          "FIELD_AGENT",
+        ],
+      },
+      {
+        title: "Personnel / équipes",
+        href: "/personnel",
+        icon: "UsersRound",
+        roles: ["ADMIN", "AGENCY_MANAGER", "INTERVENTION_MANAGER"],
+      },
+      {
+        title: "Véhicules",
+        href: "/vehicules",
+        icon: "Car",
+        roles: ["ADMIN", "AGENCY_MANAGER", "INTERVENTION_MANAGER"],
+      },
+    ],
   },
   {
-    title: "Documents",
-    href: "/documents",
-    icon: "FileText",
-    roles: ["ADMIN", "STOCK_MANAGER", "AGENCY_MANAGER", "STOCK_OPERATOR"] as AppRole[],
+    id: "missions",
+    label: "Ordres de mission",
+    items: [
+      {
+        title: "Ordres générés",
+        href: "/ordres-mission",
+        icon: "FileCheck2",
+        roles: [
+          "ADMIN",
+          "AGENCY_MANAGER",
+          "INTERVENTION_MANAGER",
+          "DOCUMENT_MANAGER",
+        ],
+      },
+      {
+        title: "Nouvelle intervention",
+        href: "/interventions/nouveau",
+        icon: "PlusCircle",
+        roles: [
+          "ADMIN",
+          "AGENCY_MANAGER",
+          "INTERVENTION_MANAGER",
+          "FIELD_AGENT",
+        ],
+      },
+    ],
   },
   {
-    title: "Articles",
-    href: "/articles",
-    icon: "Boxes",
-    roles: ["ADMIN", "STOCK_MANAGER", "AGENCY_MANAGER", "STOCK_OPERATOR"] as AppRole[],
+    id: "documents",
+    label: "Documents & communication",
+    items: [
+      {
+        title: "Modèles & historique",
+        href: "/documents",
+        icon: "FileText",
+        roles: [
+          "ADMIN",
+          "AGENCY_MANAGER",
+          "INTERVENTION_MANAGER",
+          "DOCUMENT_MANAGER",
+        ],
+      },
+    ],
   },
   {
-    title: "Catégories",
-    href: "/categories",
-    icon: "Tags",
-    roles: ["ADMIN", "STOCK_MANAGER"] as AppRole[],
+    id: "admin",
+    label: "Administration",
+    items: [
+      {
+        title: "Utilisateurs",
+        href: "/utilisateurs",
+        icon: "Users",
+        roles: ["ADMIN"],
+      },
+      {
+        title: "Agences et dépôts",
+        href: "/agences",
+        icon: "Building2",
+        roles: ["ADMIN", "STOCK_MANAGER"],
+      },
+      {
+        title: "Paramètres",
+        href: "/parametres",
+        icon: "Settings",
+        roles: ["ADMIN"],
+      },
+    ],
   },
-  {
-    title: "Équipements",
-    href: "/equipements",
-    icon: "Cpu",
-    roles: ["ADMIN", "STOCK_MANAGER", "AGENCY_MANAGER", "STOCK_OPERATOR"] as AppRole[],
-  },
-  {
-    title: "Mouvements",
-    href: "/mouvements",
-    icon: "ArrowLeftRight",
-    roles: ["ADMIN", "STOCK_MANAGER", "AGENCY_MANAGER", "STOCK_OPERATOR"] as AppRole[],
-  },
-  {
-    title: "Transferts",
-    href: "/transferts",
-    icon: "Truck",
-    roles: ["ADMIN", "STOCK_MANAGER", "AGENCY_MANAGER", "STOCK_OPERATOR"] as AppRole[],
-  },
-  {
-    title: "Agences et dépôts",
-    href: "/agences",
-    icon: "Building2",
-    roles: ["ADMIN", "STOCK_MANAGER"] as AppRole[],
-  },
-  {
-    title: "Fournisseurs",
-    href: "/fournisseurs",
-    icon: "Factory",
-    roles: ["ADMIN", "STOCK_MANAGER"] as AppRole[],
-  },
-  {
-    title: "Inventaires",
-    href: "/inventaires",
-    icon: "ClipboardList",
-    roles: ["ADMIN", "STOCK_MANAGER", "AGENCY_MANAGER"] as AppRole[],
-  },
-  {
-    title: "Rapports",
-    href: "/rapports",
-    icon: "FileBarChart",
-    roles: ["ADMIN", "STOCK_MANAGER", "AGENCY_MANAGER"] as AppRole[],
-  },
-  {
-    title: "Utilisateurs",
-    href: "/utilisateurs",
-    icon: "Users",
-    roles: ["ADMIN"] as AppRole[],
-  },
-  {
-    title: "Paramètres",
-    href: "/parametres",
-    icon: "Settings",
-    roles: ["ADMIN"] as AppRole[],
-  },
-] as const;
+];
+
+/** Flat list for legacy consumers. */
+export const NAV_ITEMS = NAV_SECTIONS.flatMap((s) => s.items);

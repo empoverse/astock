@@ -1,18 +1,9 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  Bell,
-  LogOut,
-  Search,
-  Settings,
-  UserRound,
-  X,
-} from "lucide-react";
+import { LogOut, Settings, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -25,7 +16,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { AppLogoMark } from "@/components/layout/app-logo";
+import { GlobalSearch } from "@/components/layout/global-search";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 import { createClient } from "@/lib/supabase/client";
+import { MODULE_LABELS, resolveModuleFromPath } from "@/lib/modules";
 import type { CurrentUser } from "@/types/database";
 import { notifySuccess } from "@/lib/notify";
 
@@ -37,18 +31,23 @@ const TITLE_MAP: { match: (path: string) => boolean; title: string }[] = [
   { match: (p) => p === "/stock" || p.startsWith("/stock/"), title: "Stock" },
   { match: (p) => p.startsWith("/articles"), title: "Articles" },
   { match: (p) => p.startsWith("/categories"), title: "Catégories" },
+  { match: (p) => p.startsWith("/marques"), title: "Marques" },
   { match: (p) => p.startsWith("/equipements"), title: "Équipements" },
   { match: (p) => p.startsWith("/mouvements"), title: "Mouvements" },
   { match: (p) => p.startsWith("/transferts"), title: "Transferts" },
   { match: (p) => p.startsWith("/inventaires"), title: "Inventaires" },
   { match: (p) => p.startsWith("/scan"), title: "Scanner" },
   { match: (p) => p.startsWith("/interventions"), title: "Interventions" },
+  { match: (p) => p.startsWith("/personnel"), title: "Personnel" },
+  { match: (p) => p.startsWith("/vehicules"), title: "Véhicules" },
+  { match: (p) => p.startsWith("/planning"), title: "Planning" },
+  { match: (p) => p.startsWith("/ordres-mission"), title: "Ordres de mission" },
   { match: (p) => p.startsWith("/documents"), title: "Documents" },
   { match: (p) => p.startsWith("/profil"), title: "Profil" },
   { match: (p) => p.startsWith("/notifications"), title: "Notifications" },
   { match: (p) => p.startsWith("/agences"), title: "Agences" },
   { match: (p) => p.startsWith("/fournisseurs"), title: "Fournisseurs" },
-  { match: (p) => p.startsWith("/rapports"), title: "Rapports" },
+  { match: (p) => p.startsWith("/rapports"), title: "Rapports stock" },
   { match: (p) => p.startsWith("/utilisateurs"), title: "Utilisateurs" },
   { match: (p) => p.startsWith("/parametres"), title: "Paramètres" },
 ];
@@ -75,8 +74,10 @@ export function AppHeader({
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const module = resolveModuleFromPath(pathname);
   const pageTitle = title ?? pageTitleFromPath(pathname);
+  const moduleLabel =
+    module && module !== "dashboard" ? MODULE_LABELS[module] : null;
 
   async function handleSignOut() {
     const supabase = createClient();
@@ -86,13 +87,6 @@ export function AppHeader({
     });
     router.push("/connexion");
     router.refresh();
-  }
-
-  function goSearch(raw: string) {
-    const q = raw.trim();
-    if (!q) return;
-    setMobileSearchOpen(false);
-    router.push(`/articles?q=${encodeURIComponent(q)}`);
   }
 
   return (
@@ -110,51 +104,26 @@ export function AppHeader({
         </Link>
 
         <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
-          <h1 className="min-w-0 truncate text-sm font-semibold tracking-tight md:text-base">
-            {pageTitle}
-          </h1>
+          <div className="min-w-0">
+            {moduleLabel ? (
+              <p className="truncate text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+                {moduleLabel}
+              </p>
+            ) : null}
+            <h1 className="min-w-0 truncate text-sm font-semibold tracking-tight md:text-base">
+              {pageTitle}
+            </h1>
+          </div>
 
-          <div className="hidden max-w-md flex-1 items-center gap-2 md:flex">
-            <div className="relative w-full">
-              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                placeholder="Rechercher article, code-barres, référence…"
-                className="h-9 pl-8"
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    goSearch((e.target as HTMLInputElement).value);
-                  }
-                }}
-              />
-            </div>
+          <div className="hidden max-w-md flex-1 md:block">
+            <GlobalSearch roles={user.roles} />
           </div>
 
           <div className="flex shrink-0 items-center gap-0.5">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="touch-target md:hidden"
-              onClick={() => setMobileSearchOpen((open) => !open)}
-              aria-label={
-                mobileSearchOpen ? "Fermer la recherche" : "Rechercher"
-              }
-              aria-expanded={mobileSearchOpen}
-            >
-              {mobileSearchOpen ? (
-                <X className="size-4" />
-              ) : (
-                <Search className="size-4" />
-              )}
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="touch-target"
-              onClick={() => router.push("/notifications")}
-              aria-label="Notifications"
-            >
-              <Bell className="size-4" />
-            </Button>
+            <div className="md:hidden">
+              <GlobalSearch roles={user.roles} compact />
+            </div>
+            <NotificationBell />
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -208,25 +177,6 @@ export function AppHeader({
           </div>
         </div>
       </div>
-
-      {mobileSearchOpen ? (
-        <div className="border-t px-3 py-2 md:hidden">
-          <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              autoFocus
-              placeholder="Rechercher article, code-barres…"
-              className="h-11 pl-8"
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  goSearch((e.target as HTMLInputElement).value);
-                }
-                if (e.key === "Escape") setMobileSearchOpen(false);
-              }}
-            />
-          </div>
-        </div>
-      ) : null}
     </header>
   );
 }

@@ -1,12 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useNotificationRealtime } from "@/components/notifications/notification-realtime-provider";
 import { notifyError, notifySuccess } from "@/lib/notify";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 
 export function MarkNotificationsReadButton() {
   const router = useRouter();
+  const { markAllReadLocal } = useNotificationRealtime();
 
   async function markAll() {
     const supabase = createClient();
@@ -23,7 +25,10 @@ export function MarkNotificationsReadButton() {
       notifyError(error, "Impossible de marquer comme lu", "Rechargez la page puis réessayez.");
       return;
     }
-    notifySuccess("Notifications marquées comme lues", { next: "Les nouvelles alertes apparaîtront ici." });
+    markAllReadLocal();
+    notifySuccess("Notifications marquées comme lues", {
+      next: "Les nouvelles alertes apparaîtront ici.",
+    });
     router.refresh();
   }
 

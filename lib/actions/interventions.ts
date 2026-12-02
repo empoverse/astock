@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser, hasAnyRole } from "@/lib/auth";
+import { INTERVENTION_WRITE_ROLES } from "@/lib/modules";
 import { employeeSchema, interventionSchema, vehicleSchema } from "@/lib/validations";
 import type { InterventionStatus } from "@/types/database";
 
@@ -14,7 +15,7 @@ async function requireUser() {
 
 export async function upsertEmployeeAction(input: unknown, id?: string) {
   const user = await requireUser();
-  if (!hasAnyRole(user, ["ADMIN", "STOCK_MANAGER", "AGENCY_MANAGER"])) {
+  if (!hasAnyRole(user, INTERVENTION_WRITE_ROLES)) {
     throw new Error("Permission refusée");
   }
   const data = employeeSchema.parse(input);
@@ -30,13 +31,14 @@ export async function upsertEmployeeAction(input: unknown, id?: string) {
     const { error } = await supabase.from("employees").insert(payload);
     if (error) throw new Error(error.message);
   }
+  revalidatePath("/personnel");
   revalidatePath("/documents");
   revalidatePath("/interventions");
 }
 
 export async function upsertVehicleAction(input: unknown, id?: string) {
   const user = await requireUser();
-  if (!hasAnyRole(user, ["ADMIN", "STOCK_MANAGER", "AGENCY_MANAGER"])) {
+  if (!hasAnyRole(user, INTERVENTION_WRITE_ROLES)) {
     throw new Error("Permission refusée");
   }
   const data = vehicleSchema.parse(input);
@@ -48,6 +50,7 @@ export async function upsertVehicleAction(input: unknown, id?: string) {
     const { error } = await supabase.from("vehicles").insert(data);
     if (error) throw new Error(error.message);
   }
+  revalidatePath("/vehicules");
   revalidatePath("/interventions");
   revalidatePath("/documents");
 }

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser, hasAnyRole } from "@/lib/auth";
+import { DOCUMENT_WRITE_ROLES } from "@/lib/modules";
 import {
   documentTemplateMetaSchema,
   generateMissionOrdersSchema,
@@ -29,7 +30,7 @@ function unwrap<T>(value: T | T[] | null | undefined): T | null {
 
 export async function uploadDocumentTemplateAction(formData: FormData) {
   const user = await requireUser();
-  if (!hasAnyRole(user, ["ADMIN", "STOCK_MANAGER", "AGENCY_MANAGER"])) {
+  if (!hasAnyRole(user, DOCUMENT_WRITE_ROLES)) {
     throw new Error("Permission refusée");
   }
 
@@ -94,7 +95,7 @@ export async function updateTemplateMappingAction(
   fieldMapping: Record<string, string>,
 ) {
   const user = await requireUser();
-  if (!hasAnyRole(user, ["ADMIN", "STOCK_MANAGER", "AGENCY_MANAGER"])) {
+  if (!hasAnyRole(user, DOCUMENT_WRITE_ROLES)) {
     throw new Error("Permission refusée");
   }
   const supabase = await createClient();
@@ -266,7 +267,7 @@ export async function getDocumentSignedUrlAction(
 /** Optional Excel bulk import for employees (not required for mission orders). */
 export async function importEmployeesFromExcelAction(formData: FormData) {
   const user = await requireUser();
-  if (!hasAnyRole(user, ["ADMIN", "STOCK_MANAGER", "AGENCY_MANAGER"])) {
+  if (!hasAnyRole(user, DOCUMENT_WRITE_ROLES)) {
     throw new Error("Permission refusée");
   }
   const file = formData.get("file");

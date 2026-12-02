@@ -31,6 +31,14 @@ export const categorySchema = z.object({
   is_active: z.boolean().default(true),
 });
 
+export const marqueSchema = z.object({
+  code: z.string().min(2).max(20),
+  name: z.string().min(2),
+  description: z.string().optional().nullable(),
+  sort_order: z.coerce.number().int().default(0),
+  is_active: z.boolean().default(true),
+});
+
 export const subcategorySchema = z.object({
   category_id: z.string().uuid(),
   code: z.string().min(2).max(20),
@@ -46,6 +54,7 @@ export const articleSchema = z.object({
   designation_detail: z.string().optional().nullable(),
   category_id: z.string().uuid().optional().nullable(),
   subcategory_id: z.string().uuid().optional().nullable(),
+  marque_id: z.string().uuid().optional().nullable(),
   description: z.string().optional().nullable(),
   unit: z.string().min(1, "Unité requise").default("U"),
   brand: z.string().optional().nullable(),
@@ -130,7 +139,19 @@ export const userCreateSchema = z.object({
   password: z.string().min(8, "Minimum 8 caractères"),
   phone: z.string().optional().nullable(),
   agency_id: z.string().uuid().optional().nullable(),
-  roles: z.array(z.enum(["ADMIN", "STOCK_MANAGER", "AGENCY_MANAGER", "STOCK_OPERATOR"])).min(1),
+  roles: z
+    .array(
+      z.enum([
+        "ADMIN",
+        "STOCK_MANAGER",
+        "AGENCY_MANAGER",
+        "STOCK_OPERATOR",
+        "INTERVENTION_MANAGER",
+        "FIELD_AGENT",
+        "DOCUMENT_MANAGER",
+      ]),
+    )
+    .min(1),
   warehouse_ids: z.array(z.string().uuid()).default([]),
 });
 

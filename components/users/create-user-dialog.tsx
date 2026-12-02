@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createUserAction } from "@/lib/actions/users";
 import { notifyError, notifySuccess } from "@/lib/notify";
-import { ROLE_LABELS } from "@/lib/constants";
+import { ROLE_LABELS, ROLE_MODULE_GROUPS } from "@/lib/constants";
 import type { AppRole } from "@/types/database";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,13 +20,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 
-const ALL_ROLES: AppRole[] = [
-  "ADMIN",
-  "STOCK_MANAGER",
-  "AGENCY_MANAGER",
-  "STOCK_OPERATOR",
-];
-
 export function CreateUserDialog({
   agencies,
   warehouses,
@@ -40,6 +33,10 @@ export function CreateUserDialog({
   const [roles, setRoles] = useState<AppRole[]>(["STOCK_OPERATOR"]);
   const [warehouseIds, setWarehouseIds] = useState<string[]>([]);
 
+  const needsWarehouses = roles.some((r) =>
+    ["ADMIN", "STOCK_MANAGER", "AGENCY_MANAGER", "STOCK_OPERATOR"].includes(r),
+  );
+
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
@@ -52,7 +49,7 @@ export function CreateUserDialog({
         phone: String(fd.get("phone") || "") || null,
         agency_id: String(fd.get("agency_id") || "") || null,
         roles,
-        warehouse_ids: warehouseIds,
+        warehouse_ids: needsWarehouses ? warehouseIds : [],
       });
       notifySuccess("Utilisateur créé", {
         description: "Le compte est actif et peut se connecter immédiatement.",
@@ -80,8 +77,8 @@ export function CreateUserDialog({
         <DialogHeader>
           <DialogTitle>Créer un utilisateur</DialogTitle>
           <DialogDescription>
-            Attribuez au moins un rôle et les dépôts auxquels la personne aura
-            accès.
+            Attribuez les modules indépendamment : stock, interventions,
+            documents / missions, ou administration.
           </DialogDescription>
         </DialogHeader>
         <form className="space-y-4" onSubmit={onSubmit}>
@@ -95,7 +92,13 @@ export function CreateUserDialog({
           </div>
           <div className="space-y-2">
             <Label htmlFor="password">Mot de passe temporaire</Label>
-            <Input id="password" name="password" type="password" minLength={8} required />
+            <Input
+              id="password"
+              name="password"
+              type="password"
+              minLength={8}
+              required
+            />
           </div>
           <div className="space-y-2">
             <Label htmlFor="phone">Téléphone</Label>
@@ -117,46 +120,53 @@ export function CreateUserDialog({
               ))}
             </select>
           </div>
-          <div className="space-y-2">
-            <Label>Rôles</Label>
+          <div className="space-y-3">
+            <Label>Modules / rôles</Label>
+            {ROLE_MODULE_GROUPS.map((group) => (
+              <div key={group.module} className="space-y-2 rounded-lg border p-3">
+                <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                  {group.module}
+                </p>
+                {group.roles.map((role) => (
+                  <label key={role} className="flex items-center gap-2 text-sm">
+                    <Checkbox
+                      checked={roles.includes(role)}
+                      onCheckedChange={(checked) => {
+                        setRoles((prev) =>
+                          checked
+                            ? [...prev, role]
+                            : prev.filter((r) => r !== role),
+                        );
+                      }}
+                    />
+                    {ROLE_LABELS[role]}
+                  </label>
+                ))}
+              </div>
+            ))}
+          </div>
+          {needsWarehouses ? (
             <div className="space-y-2">
-              {ALL_ROLES.map((role) => (
-                <label key={role} className="flex items-center gap-2 text-sm">
-                  <Checkbox
-                    checked={roles.includes(role)}
-                    onCheckedChange={(checked) => {
-                      setRoles((prev) =>
-                        checked
-                          ? [...prev, role]
-                          : prev.filter((r) => r !== role),
-                      );
-                    }}
-                  />
-                  {ROLE_LABELS[role]}
-                </label>
-              ))}
+              <Label>Accès dépôts (module stock)</Label>
+              <div className="max-h-40 space-y-2 overflow-y-auto rounded-md border p-3">
+                {warehouses.map((w) => (
+                  <label key={w.id} className="flex items-center gap-2 text-sm">
+                    <Checkbox
+                      checked={warehouseIds.includes(w.id)}
+                      onCheckedChange={(checked) => {
+                        setWarehouseIds((prev) =>
+                          checked
+                            ? [...prev, w.id]
+                            : prev.filter((id) => id !== w.id),
+                        );
+                      }}
+                    />
+                    {w.code} — {w.name}
+                  </label>
+                ))}
+              </div>
             </div>
-          </div>
-          <div className="space-y-2">
-            <Label>Accès dépôts</Label>
-            <div className="max-h-40 space-y-2 overflow-y-auto rounded-md border p-3">
-              {warehouses.map((w) => (
-                <label key={w.id} className="flex items-center gap-2 text-sm">
-                  <Checkbox
-                    checked={warehouseIds.includes(w.id)}
-                    onCheckedChange={(checked) => {
-                      setWarehouseIds((prev) =>
-                        checked
-                          ? [...prev, w.id]
-                          : prev.filter((id) => id !== w.id),
-                      );
-                    }}
-                  />
-                  {w.code} — {w.name}
-                </label>
-              ))}
-            </div>
-          </div>
+          ) : null}
           <DialogFooter>
             <Button type="submit" disabled={loading || roles.length === 0}>
               {loading ? "Création…" : "Créer"}

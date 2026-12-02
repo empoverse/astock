@@ -75,7 +75,7 @@ export default async function TableauDeBordPage() {
           {`${greetingLabel(now)}${firstName ? `, ${firstName}` : ""}`}
         </h2>
         <p className="text-sm text-muted-foreground">
-          Priorités du jour et accès rapide aux opérations terrain.
+          Vue globale — stock et interventions restent dans des modules séparés.
         </p>
       </section>
 
