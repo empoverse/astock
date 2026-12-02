@@ -1,0 +1,111 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import {
+  agencySchema,
+  articleSchema,
+  categorySchema,
+  subcategorySchema,
+  supplierSchema,
+  warehouseSchema,
+} from "@/lib/validations";
+import { getCurrentUser, hasAnyRole } from "@/lib/auth";
+
+async function requireManager() {
+  const user = await getCurrentUser();
+  if (!user || !hasAnyRole(user, ["ADMIN", "STOCK_MANAGER"])) {
+    throw new Error("Permission refusée");
+  }
+  return user;
+}
+
+export async function upsertAgency(input: unknown, id?: string) {
+  await requireManager();
+  const data = agencySchema.parse(input);
+  const supabase = await createClient();
+  const { error } = id
+    ? await supabase.from("agencies").update(data).eq("id", id)
+    : await supabase.from("agencies").insert(data);
+  if (error) throw new Error(error.message);
+  revalidatePath("/agences");
+}
+
+export async function upsertWarehouse(input: unknown, id?: string) {
+  await requireManager();
+  const data = warehouseSchema.parse(input);
+  const supabase = await createClient();
+  const { error } = id
+    ? await supabase.from("warehouses").update(data).eq("id", id)
+    : await supabase.from("warehouses").insert(data);
+  if (error) throw new Error(error.message);
+  revalidatePath("/agences");
+}
+
+export async function upsertCategory(input: unknown, id?: string) {
+  await requireManager();
+  const data = categorySchema.parse(input);
+  const supabase = await createClient();
+  const { error } = id
+    ? await supabase.from("categories").update(data).eq("id", id)
+    : await supabase.from("categories").insert(data);
+  if (error) throw new Error(error.message);
+  revalidatePath("/categories");
+}
+
+export async function upsertSubcategory(input: unknown, id?: string) {
+  await requireManager();
+  const data = subcategorySchema.parse(input);
+  const supabase = await createClient();
+  const { error } = id
+    ? await supabase.from("subcategories").update(data).eq("id", id)
+    : await supabase.from("subcategories").insert(data);
+  if (error) throw new Error(error.message);
+  revalidatePath("/categories");
+}
+
+export async function upsertArticle(input: unknown, id?: string) {
+  const user = await requireManager();
+  const data = articleSchema.parse(input);
+  const supabase = await createClient();
+  const base = {
+    ...data,
+    barcode: data.barcode || null,
+  };
+  const { error } = id
+    ? await supabase.from("articles").update(base).eq("id", id)
+    : await supabase.from("articles").insert({ ...base, created_by: user.id });
+  if (error) throw new Error(error.message);
+  revalidatePath("/articles");
+  if (id) revalidatePath(`/articles/${id}`);
+}
+
+export async function upsertSupplier(input: unknown, id?: string) {
+  await requireManager();
+  const data = supplierSchema.parse(input);
+  const supabase = await createClient();
+  const base = { ...data, email: data.email || null };
+  const { error } = id
+    ? await supabase.from("suppliers").update(base).eq("id", id)
+    : await supabase.from("suppliers").insert(base);
+  if (error) throw new Error(error.message);
+  revalidatePath("/fournisseurs");
+}
+
+export async function setEntityActive(
+  table:
+    | "articles"
+    | "categories"
+    | "subcategories"
+    | "agencies"
+    | "warehouses"
+    | "suppliers",
+  id: string,
+  is_active: boolean,
+) {
+  await requireManager();
+  const supabase = await createClient();
+  const { error } = await supabase.from(table).update({ is_active }).eq("id", id);
+  if (error) throw new Error(error.message);
+  revalidatePath("/");
+}

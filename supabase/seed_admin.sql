@@ -1,0 +1,9 @@
+-- After creating the first Auth user in the Supabase dashboard,
+-- assign ADMIN role (replace USER_UUID):
+--
+-- insert into public.user_roles (user_id, role)
+-- values ('USER_UUID', 'ADMIN');
+--
+-- Optional: grant access to all warehouses
+-- insert into public.user_warehouse_access (user_id, warehouse_id, can_manage)
+-- select 'USER_UUID', id, true from public.warehouses;

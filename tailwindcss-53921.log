@@ -1,0 +1,30 @@
+2026-12-01T20:01:31.617131Z  INFO tailwindcss_oxide::scanner: Provided sources:
+2026-12-01T20:01:31.617398Z  INFO tailwindcss_oxide::scanner: Source: PublicSourceEntry { base: "/Users/mac/Desktop/astock", pattern: "**/*", negated: false }
+2026-12-01T20:01:31.619920Z  INFO tailwindcss_oxide::scanner: Optimized sources:
+2026-12-01T20:01:31.619929Z  INFO tailwindcss_oxide::scanner: Source: Auto { base: "/Users/mac/Desktop/astock" }
+2026-12-01T20:01:31.621242Z  INFO get_files: tailwindcss_oxide::scanner: enter
+2026-12-01T20:01:31.621267Z  INFO get_files:discover_sources: tailwindcss_oxide::scanner: enter
+2026-12-01T20:01:31.621273Z  INFO get_files:discover_sources:walk_synchronous: tailwindcss_oxide::scanner: enter
+2026-12-01T20:01:31.622490Z  INFO get_files:discover_sources:walk_synchronous: tailwindcss_oxide::scanner: exit
+2026-12-01T20:01:31.622829Z  INFO tailwindcss_oxide::scanner: Reading "/Users/mac/Desktop/astock/tsconfig.json"
+2026-12-01T20:01:31.622974Z  INFO tailwindcss_oxide::scanner: Reading "/Users/mac/Desktop/astock/AGENTS.md"
+2026-12-01T20:01:31.623121Z  INFO tailwindcss_oxide::scanner: Reading "/Users/mac/Desktop/astock/app/layout.tsx"
+2026-12-01T20:01:31.623188Z  INFO tailwindcss_oxide::scanner: Reading "/Users/mac/Desktop/astock/public/file.svg"
+2026-12-01T20:01:31.623266Z  INFO tailwindcss_oxide::scanner: Reading "/Users/mac/Desktop/astock/README.md"
+2026-12-01T20:01:31.623307Z  INFO tailwindcss_oxide::scanner: Reading "/Users/mac/Desktop/astock/components/ui/button.tsx"
+2026-12-01T20:01:31.623344Z  INFO tailwindcss_oxide::scanner: Reading "/Users/mac/Desktop/astock/lib/utils.ts"
+2026-12-01T20:01:31.623379Z  INFO tailwindcss_oxide::scanner: Reading "/Users/mac/Desktop/astock/components.json"
+2026-12-01T20:01:31.623400Z  INFO tailwindcss_oxide::scanner: Reading "/Users/mac/Desktop/astock/package.json"
+2026-12-01T20:01:31.623859Z  INFO tailwindcss_oxide::scanner: Reading "/Users/mac/Desktop/astock/public/vercel.svg"
+2026-12-01T20:01:31.624326Z  INFO tailwindcss_oxide::scanner: Reading "/Users/mac/Desktop/astock/public/globe.svg"
+2026-12-01T20:01:31.624353Z  INFO tailwindcss_oxide::scanner: Reading "/Users/mac/Desktop/astock/public/window.svg"
+2026-12-01T20:01:31.624355Z  INFO tailwindcss_oxide::scanner: Reading "/Users/mac/Desktop/astock/eslint.config.mjs"
+2026-12-01T20:01:31.624373Z  INFO tailwindcss_oxide::scanner: Reading "/Users/mac/Desktop/astock/public/next.svg"
+2026-12-01T20:01:31.624425Z  INFO tailwindcss_oxide::scanner: Reading "/Users/mac/Desktop/astock/app/page.tsx"
+2026-12-01T20:01:31.624429Z  INFO tailwindcss_oxide::scanner: Reading "/Users/mac/Desktop/astock/next.config.ts"
+2026-12-01T20:01:31.624506Z  INFO get_files:discover_sources: tailwindcss_oxide::scanner: exit
+2026-12-01T20:01:31.624566Z  INFO get_files: tailwindcss_oxide::scanner: exit
+2026-12-01T20:01:31.624586Z  INFO get_globs: tailwindcss_oxide::scanner: enter
+2026-12-01T20:01:31.624592Z  INFO get_globs:discover_sources: tailwindcss_oxide::scanner: enter
+2026-12-01T20:01:31.624597Z  INFO get_globs:discover_sources: tailwindcss_oxide::scanner: exit
+2026-12-01T20:01:31.626756Z  INFO get_globs: tailwindcss_oxide::scanner: exit
