@@ -41,7 +41,7 @@ export function StockFilters({
       <div className="grid gap-1.5">
         <Label htmlFor="warehouse_id">Dépôt</Label>
         <Select name="warehouse_id" defaultValue={warehouseId ?? "all"}>
-          <SelectTrigger id="warehouse_id" className="w-full">
+          <SelectTrigger id="warehouse_id" className="h-11 w-full md:h-9">
             <SelectValue placeholder="Tous les dépôts" />
           </SelectTrigger>
           <SelectContent>
@@ -57,7 +57,7 @@ export function StockFilters({
       <div className="grid gap-1.5">
         <Label htmlFor="condition">État</Label>
         <Select name="condition" defaultValue={condition ?? "all"}>
-          <SelectTrigger id="condition" className="w-full">
+          <SelectTrigger id="condition" className="h-11 w-full md:h-9">
             <SelectValue placeholder="Tous les états" />
           </SelectTrigger>
           <SelectContent>
@@ -73,7 +73,7 @@ export function StockFilters({
       <div className="grid gap-1.5 sm:col-span-2 lg:col-span-1">
         <Label htmlFor="article_id">Article</Label>
         <Select name="article_id" defaultValue={articleId ?? "all"}>
-          <SelectTrigger id="article_id" className="w-full">
+          <SelectTrigger id="article_id" className="h-11 w-full md:h-9">
             <SelectValue placeholder="Tous les articles" />
           </SelectTrigger>
           <SelectContent>
@@ -86,11 +86,11 @@ export function StockFilters({
           </SelectContent>
         </Select>
       </div>
-      <Button type="submit" variant="secondary" className="w-full lg:w-auto">
+      <Button type="submit" variant="secondary" className="h-11 w-full md:h-9 lg:w-auto">
         Filtrer
       </Button>
       {(warehouseId || condition || articleId) && (
-        <Button variant="ghost" className="w-full lg:w-auto" asChild>
+        <Button variant="ghost" className="h-11 w-full md:h-9 lg:w-auto" asChild>
           <Link href="/stock">Réinitialiser</Link>
         </Button>
       )}

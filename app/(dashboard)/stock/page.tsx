@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { ScanLine } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, ScanLine } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ConditionBadge } from "@/components/shared/status-badge";
 import { StockFilters } from "@/components/inventory/stock-filters";
+import { StockRowActions } from "@/components/inventory/stock-row-actions";
 import { getInventoryFormOptions } from "@/lib/data/inventory-options";
 import { formatQuantity } from "@/lib/format";
 import { Button } from "@/components/ui/button";
@@ -66,7 +67,7 @@ export default async function StockPage({
     <>
     <PageHeader
       title="Gestion du stock"
-      description="Soldes par dépôt, état et article. Réceptions, sorties et ajustements."
+      description="Soldes par dépôt. Enregistrez une entrée (réception) ou une sortie, ou ajustez un solde."
       actions={
         <>
           <Button variant="outline" asChild>
@@ -75,13 +76,19 @@ export default async function StockPage({
               Scanner
             </Link>
           </Button>
-          <Button variant="outline" asChild>
-            <Link href="/stock/reception">Réception</Link>
-          </Button>
-          <Button variant="outline" asChild>
-            <Link href="/stock/sortie">Sortie</Link>
-          </Button>
           <Button asChild>
+            <Link href="/stock/reception">
+              <ArrowDownToLine />
+              Entrée
+            </Link>
+          </Button>
+          <Button variant="outline" asChild>
+            <Link href="/stock/sortie">
+              <ArrowUpFromLine />
+              Sortie
+            </Link>
+          </Button>
+          <Button variant="secondary" asChild>
             <Link href="/stock/ajustement">Ajustement</Link>
           </Button>
         </>
@@ -103,69 +110,127 @@ export default async function StockPage({
     ) : rows.length === 0 ? (
       <EmptyState
         title="Aucun solde"
-        description="Ajustez les filtres ou enregistrez une réception."
+        description="Enregistrez une entrée de stock pour créer le premier solde."
         action={
           <Button asChild>
-            <Link href="/stock/reception">Nouvelle réception</Link>
+            <Link href="/stock/reception">Nouvelle entrée</Link>
           </Button>
         }
       />
     ) : (
-      <div className="rounded-xl border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Dépôt</TableHead>
-              <TableHead>Article</TableHead>
-              <TableHead>État</TableHead>
-              <TableHead className="text-right">Quantité</TableHead>
-              <TableHead className="text-right">Réservée</TableHead>
-              <TableHead className="w-[120px]" />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((row) => {
-              const article = Array.isArray(row.articles)
-                ? row.articles[0]
-                : row.articles;
-              const warehouse = Array.isArray(row.warehouses)
-                ? row.warehouses[0]
-                : row.warehouses;
-              const adjustHref = `/stock/ajustement?warehouse_id=${row.warehouse_id}&article_id=${row.article_id}&condition=${row.condition}`;
-              return (
-                <TableRow key={row.id}>
-                  <TableCell>
-                    <span className="font-medium">{warehouse?.code}</span>
-                    <span className="block text-xs text-muted-foreground">
-                      {warehouse?.name}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <span className="font-medium">{article?.ref}</span>
-                    <span className="block text-sm text-muted-foreground">
+      <>
+        <div className="space-y-3 md:hidden">
+          {rows.map((row) => {
+            const article = Array.isArray(row.articles)
+              ? row.articles[0]
+              : row.articles;
+            const warehouse = Array.isArray(row.warehouses)
+              ? row.warehouses[0]
+              : row.warehouses;
+            return (
+              <div
+                key={row.id}
+                className="rounded-xl border bg-card p-4 shadow-xs"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-semibold">{article?.ref}</p>
+                    <p className="text-sm text-muted-foreground">
                       {article?.designation}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <ConditionBadge condition={row.condition} />
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatQuantity(Number(row.quantity), article?.unit)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums text-muted-foreground">
-                    {formatQuantity(Number(row.reserved_quantity), article?.unit)}
-                  </TableCell>
-                  <TableCell>
-                    <Button variant="ghost" size="sm" asChild>
-                      <Link href={adjustHref}>Ajuster</Link>
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
-      </div>
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {warehouse?.code} — {warehouse?.name}
+                    </p>
+                  </div>
+                  <ConditionBadge condition={row.condition} />
+                </div>
+                <div className="mt-3 flex items-end justify-between gap-3 border-t pt-3">
+                  <div>
+                    <p className="text-xs text-muted-foreground">Quantité</p>
+                    <p className="text-lg font-semibold tabular-nums">
+                      {formatQuantity(Number(row.quantity), article?.unit)}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Réservée{" "}
+                      {formatQuantity(
+                        Number(row.reserved_quantity),
+                        article?.unit,
+                      )}
+                    </p>
+                  </div>
+                  <StockRowActions
+                    warehouseId={row.warehouse_id}
+                    articleId={row.article_id}
+                    condition={row.condition}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="hidden rounded-xl border md:block">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Dépôt</TableHead>
+                <TableHead>Article</TableHead>
+                <TableHead>État</TableHead>
+                <TableHead className="text-right">Quantité</TableHead>
+                <TableHead className="text-right">Réservée</TableHead>
+                <TableHead className="w-[220px] text-right">
+                  Transactions
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((row) => {
+                const article = Array.isArray(row.articles)
+                  ? row.articles[0]
+                  : row.articles;
+                const warehouse = Array.isArray(row.warehouses)
+                  ? row.warehouses[0]
+                  : row.warehouses;
+                return (
+                  <TableRow key={row.id}>
+                    <TableCell>
+                      <span className="font-medium">{warehouse?.code}</span>
+                      <span className="block text-xs text-muted-foreground">
+                        {warehouse?.name}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <span className="font-medium">{article?.ref}</span>
+                      <span className="block text-sm text-muted-foreground">
+                        {article?.designation}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <ConditionBadge condition={row.condition} />
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {formatQuantity(Number(row.quantity), article?.unit)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums text-muted-foreground">
+                      {formatQuantity(
+                        Number(row.reserved_quantity),
+                        article?.unit,
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <StockRowActions
+                        warehouseId={row.warehouse_id}
+                        articleId={row.article_id}
+                        condition={row.condition}
+                      />
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </div>
+      </>
     )}
     </>
   );

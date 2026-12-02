@@ -124,3 +124,33 @@ export async function setEntityActive(
   }
   if (table === "articles") revalidatePath(`/articles/${id}`);
 }
+
+export async function deleteEntity(
+  table:
+    | "articles"
+    | "categories"
+    | "subcategories"
+    | "agencies"
+    | "warehouses"
+    | "suppliers",
+  id: string,
+) {
+  await requireManager();
+  const supabase = await createClient();
+  const { error } = await supabase.from(table).delete().eq("id", id);
+  if (error) {
+    if (
+      error.code === "23503" ||
+      error.message.toLowerCase().includes("foreign key") ||
+      error.message.toLowerCase().includes("violates foreign key")
+    ) {
+      throw new Error(
+        "Suppression impossible : cet élément est encore lié à d'autres données (articles, stock, mouvements…). Désactivez-le plutôt.",
+      );
+    }
+    throw new Error(error.message);
+  }
+  for (const path of ENTITY_PATHS[table]) {
+    revalidatePath(path);
+  }
+}

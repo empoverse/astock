@@ -19,6 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { FormStickyActions } from "@/components/inventory/form-sticky-actions";
 import type { ArticleOption, WarehouseOption } from "./types";
 
 type LineState = {
@@ -99,16 +100,16 @@ export function CreateTransferForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-6">
+    <form onSubmit={onSubmit} className="space-y-6 pb-4">
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Itinéraire</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
+        <CardContent className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div className="space-y-2">
             <Label>Dépôt source</Label>
             <Select value={sourceId} onValueChange={setSourceId}>
-              <SelectTrigger>
+              <SelectTrigger className="h-11 md:h-9">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -123,7 +124,7 @@ export function CreateTransferForm({
           <div className="space-y-2">
             <Label>Dépôt destination</Label>
             <Select value={destId} onValueChange={setDestId}>
-              <SelectTrigger>
+              <SelectTrigger className="h-11 md:h-9">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -135,7 +136,7 @@ export function CreateTransferForm({
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-2 sm:col-span-2">
+          <div className="space-y-2 md:col-span-2">
             <Label htmlFor="notes">Notes</Label>
             <Textarea
               id="notes"
@@ -147,12 +148,13 @@ export function CreateTransferForm({
         </CardContent>
       </Card>
 
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-medium">Articles</span>
         <Button
           type="button"
           size="sm"
           variant="outline"
+          className="h-10"
           onClick={() => setLines((prev) => [...prev, newLine()])}
         >
           <Plus />
@@ -168,7 +170,8 @@ export function CreateTransferForm({
               <Button
                 type="button"
                 variant="ghost"
-                size="icon-sm"
+                size="icon"
+                className="touch-target"
                 disabled={lines.length === 1}
                 onClick={() =>
                   setLines((prev) => prev.filter((l) => l.key !== line.key))
@@ -177,8 +180,8 @@ export function CreateTransferForm({
                 <Trash2 className="size-4" />
               </Button>
             </CardHeader>
-            <CardContent className="grid gap-4 sm:grid-cols-3">
-              <div className="space-y-2 sm:col-span-3">
+            <CardContent className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="space-y-2 md:col-span-2">
                 <Label>Article</Label>
                 <Select
                   value={line.article_id || undefined}
@@ -190,7 +193,7 @@ export function CreateTransferForm({
                     )
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className="h-11 md:h-9">
                     <SelectValue placeholder="Article" />
                   </SelectTrigger>
                   <SelectContent>
@@ -216,7 +219,7 @@ export function CreateTransferForm({
                     )
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className="h-11 md:h-9">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -230,12 +233,14 @@ export function CreateTransferForm({
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-2 sm:col-span-2">
+              <div className="space-y-2">
                 <Label>Quantité demandée</Label>
                 <Input
                   type="number"
                   min={0.001}
                   step="any"
+                  inputMode="decimal"
+                  className="h-11 md:h-9"
                   value={line.quantity}
                   onChange={(e) =>
                     setLines((prev) =>
@@ -253,14 +258,13 @@ export function CreateTransferForm({
         ))}
       </div>
 
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={() => router.back()}>
-          Annuler
-        </Button>
-        <Button type="submit" disabled={loading}>
-          {loading ? "Création…" : "Créer le transfert"}
-        </Button>
-      </div>
+      <FormStickyActions
+        loading={loading}
+        submitLabel="Créer le transfert"
+        loadingLabel="Création…"
+        cancelHref="/transferts"
+        onCancel={() => router.back()}
+      />
     </form>
   );
 }

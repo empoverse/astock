@@ -108,6 +108,7 @@ export default async function ArticlesPage({
           <Input
             id="q"
             name="q"
+            className="h-11 md:h-9"
             defaultValue={params.q ?? ""}
             placeholder="Référence ou désignation…"
           />
@@ -165,7 +166,7 @@ export default async function ArticlesPage({
             <option value="false">Inactifs</option>
           </select>
         </div>
-        <Button type="submit" variant="secondary" className="w-full lg:w-auto">
+        <Button type="submit" variant="secondary" className="h-11 w-full md:h-9 lg:w-auto">
           Filtrer
         </Button>
       </form>
@@ -181,55 +182,94 @@ export default async function ArticlesPage({
           }
         />
       ) : (
-        <div className="rounded-xl border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Réf.</TableHead>
-                <TableHead>Désignation</TableHead>
-                <TableHead>Catégorie</TableHead>
-                <TableHead>Unité</TableHead>
-                <TableHead>Mode suivi</TableHead>
-                <TableHead>Actif</TableHead>
-                <TableHead className="w-[72px]" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((row) => (
-                <TableRow key={row.id}>
-                  <TableCell>
+        <>
+          <div className="space-y-3 md:hidden">
+            {rows.map((row) => (
+              <div
+                key={row.id}
+                className="rounded-xl border bg-card p-4 shadow-xs"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
                     <Link
                       href={`/articles/${row.id}`}
-                      className="font-medium hover:underline"
+                      className="font-semibold hover:underline"
                     >
                       {row.ref}
                     </Link>
-                  </TableCell>
-                  <TableCell>{row.designation}</TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {unwrapName(row.categories) ?? "—"}
-                  </TableCell>
-                  <TableCell>{row.unit}</TableCell>
-                  <TableCell className="text-sm">
-                    {TRACKING_MODE_LABELS[row.tracking_mode]}
-                  </TableCell>
-                  <TableCell>
+                    <p className="text-sm text-muted-foreground">
+                      {row.designation}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {unwrapName(row.categories) ?? "Sans catégorie"} ·{" "}
+                      {TRACKING_MODE_LABELS[row.tracking_mode]} · {row.unit}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1">
                     <Badge variant={row.is_active ? "default" : "secondary"}>
-                      {row.is_active ? "Oui" : "Non"}
+                      {row.is_active ? "Actif" : "Inactif"}
                     </Badge>
-                  </TableCell>
-                  <TableCell>
                     <ArticleRowActions
                       id={row.id}
                       designation={row.designation}
                       isActive={row.is_active}
                     />
-                  </TableCell>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="hidden rounded-xl border md:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Réf.</TableHead>
+                  <TableHead>Désignation</TableHead>
+                  <TableHead>Catégorie</TableHead>
+                  <TableHead>Unité</TableHead>
+                  <TableHead>Mode suivi</TableHead>
+                  <TableHead>Actif</TableHead>
+                  <TableHead className="w-[72px]" />
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+              </TableHeader>
+              <TableBody>
+                {rows.map((row) => (
+                  <TableRow key={row.id}>
+                    <TableCell>
+                      <Link
+                        href={`/articles/${row.id}`}
+                        className="font-medium hover:underline"
+                      >
+                        {row.ref}
+                      </Link>
+                    </TableCell>
+                    <TableCell>{row.designation}</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {unwrapName(row.categories) ?? "—"}
+                    </TableCell>
+                    <TableCell>{row.unit}</TableCell>
+                    <TableCell className="text-sm">
+                      {TRACKING_MODE_LABELS[row.tracking_mode]}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={row.is_active ? "default" : "secondary"}>
+                        {row.is_active ? "Oui" : "Non"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <ArticleRowActions
+                        id={row.id}
+                        designation={row.designation}
+                        isActive={row.is_active}
+                      />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </>
       )}
     </div>
   );

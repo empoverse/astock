@@ -6,7 +6,6 @@ import { notifyError, notifySuccess } from "@/lib/notify";
 import { adjustStockAction } from "@/lib/actions/inventory";
 import { CONDITION_LABELS } from "@/lib/constants";
 import type { EquipmentCondition } from "@/types/database";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -17,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { FormStickyActions } from "@/components/inventory/form-sticky-actions";
 import type { ArticleOption, WarehouseOption } from "./types";
 
 export function AdjustStockForm({
@@ -80,7 +80,7 @@ export function AdjustStockForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className="max-w-xl space-y-6">
+    <form onSubmit={onSubmit} className="max-w-xl space-y-6 pb-4">
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Correction de stock</CardTitle>
@@ -89,7 +89,7 @@ export function AdjustStockForm({
           <div className="space-y-2">
             <Label>Dépôt</Label>
             <Select value={warehouseId} onValueChange={setWarehouseId}>
-              <SelectTrigger>
+              <SelectTrigger className="h-11 md:h-9">
                 <SelectValue placeholder="Dépôt" />
               </SelectTrigger>
               <SelectContent>
@@ -104,7 +104,7 @@ export function AdjustStockForm({
           <div className="space-y-2">
             <Label>Article</Label>
             <Select value={articleId || undefined} onValueChange={setArticleId}>
-              <SelectTrigger>
+              <SelectTrigger className="h-11 md:h-9">
                 <SelectValue placeholder="Article" />
               </SelectTrigger>
               <SelectContent>
@@ -122,7 +122,7 @@ export function AdjustStockForm({
               value={condition}
               onValueChange={(v) => setCondition(v as EquipmentCondition)}
             >
-              <SelectTrigger>
+              <SelectTrigger className="h-11 md:h-9">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -143,6 +143,8 @@ export function AdjustStockForm({
               type="number"
               min={0}
               step="any"
+              inputMode="decimal"
+              className="h-11 md:h-9"
               value={newQuantity}
               onChange={(e) => setNewQuantity(e.target.value)}
               required
@@ -152,6 +154,7 @@ export function AdjustStockForm({
             <Label htmlFor="reason">Motif</Label>
             <Input
               id="reason"
+              className="h-11 md:h-9"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               required
@@ -160,14 +163,11 @@ export function AdjustStockForm({
           </div>
         </CardContent>
       </Card>
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={() => router.back()}>
-          Annuler
-        </Button>
-        <Button type="submit" disabled={loading}>
-          {loading ? "Enregistrement…" : "Appliquer l'ajustement"}
-        </Button>
-      </div>
+      <FormStickyActions
+        loading={loading}
+        submitLabel="Appliquer l'ajustement"
+        onCancel={() => router.back()}
+      />
     </form>
   );
 }

@@ -21,11 +21,20 @@ export const metadata: Metadata = {
     template: `%s · ${APP_NAME}`,
   },
   description: `Gestion du stock électrique — ${ORG_NAME}`,
+  appleWebApp: {
+    capable: true,
+    title: APP_NAME,
+    statusBarStyle: "default",
+  },
+  formatDetection: {
+    telephone: false,
+  },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  maximumScale: 5,
   viewportFit: "cover",
   themeColor: "#ffffff",
 };

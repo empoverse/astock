@@ -52,53 +52,86 @@ export default async function TransfertsPage() {
           }
         />
       ) : (
-        <div className="rounded-xl border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Référence</TableHead>
-                <TableHead>Statut</TableHead>
-                <TableHead>Source</TableHead>
-                <TableHead>Destination</TableHead>
-                <TableHead>Créé le</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((row) => {
-                const source = Array.isArray(row.source_warehouse)
-                  ? row.source_warehouse[0]
-                  : row.source_warehouse;
-                const dest = Array.isArray(row.destination_warehouse)
-                  ? row.destination_warehouse[0]
-                  : row.destination_warehouse;
-                return (
-                  <TableRow key={row.id}>
-                    <TableCell>
-                      <Link
-                        href={`/transferts/${row.id}`}
-                        className="font-medium text-primary hover:underline"
-                      >
-                        {row.reference}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <TransferStatusBadge status={row.status as TransferStatus} />
-                    </TableCell>
-                    <TableCell className="text-sm">
-                      {source ? `${source.code}` : "—"}
-                    </TableCell>
-                    <TableCell className="text-sm">
-                      {dest ? `${dest.code}` : "—"}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap text-muted-foreground">
-                      {formatDateTime(row.created_at)}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </div>
+        <>
+          <div className="space-y-3 md:hidden">
+            {rows.map((row) => {
+              const source = Array.isArray(row.source_warehouse)
+                ? row.source_warehouse[0]
+                : row.source_warehouse;
+              const dest = Array.isArray(row.destination_warehouse)
+                ? row.destination_warehouse[0]
+                : row.destination_warehouse;
+              return (
+                <Link
+                  key={row.id}
+                  href={`/transferts/${row.id}`}
+                  className="block rounded-xl border bg-card p-4 shadow-xs"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <p className="font-semibold text-primary">{row.reference}</p>
+                    <TransferStatusBadge status={row.status as TransferStatus} />
+                  </div>
+                  <p className="mt-3 text-sm">
+                    {source?.code ?? "—"} → {dest?.code ?? "—"}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {formatDateTime(row.created_at)}
+                  </p>
+                </Link>
+              );
+            })}
+          </div>
+
+          <div className="hidden rounded-xl border md:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Référence</TableHead>
+                  <TableHead>Statut</TableHead>
+                  <TableHead>Source</TableHead>
+                  <TableHead>Destination</TableHead>
+                  <TableHead>Créé le</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rows.map((row) => {
+                  const source = Array.isArray(row.source_warehouse)
+                    ? row.source_warehouse[0]
+                    : row.source_warehouse;
+                  const dest = Array.isArray(row.destination_warehouse)
+                    ? row.destination_warehouse[0]
+                    : row.destination_warehouse;
+                  return (
+                    <TableRow key={row.id}>
+                      <TableCell>
+                        <Link
+                          href={`/transferts/${row.id}`}
+                          className="font-medium text-primary hover:underline"
+                        >
+                          {row.reference}
+                        </Link>
+                      </TableCell>
+                      <TableCell>
+                        <TransferStatusBadge
+                          status={row.status as TransferStatus}
+                        />
+                      </TableCell>
+                      <TableCell className="text-sm">
+                        {source ? `${source.code}` : "—"}
+                      </TableCell>
+                      <TableCell className="text-sm">
+                        {dest ? `${dest.code}` : "—"}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap text-muted-foreground">
+                        {formatDateTime(row.created_at)}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        </>
       )}
     </>
   );

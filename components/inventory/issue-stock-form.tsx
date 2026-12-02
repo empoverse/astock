@@ -19,6 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { FormStickyActions } from "@/components/inventory/form-sticky-actions";
 import type { ArticleOption, WarehouseOption } from "./types";
 
 const ISSUE_CONDITIONS: EquipmentCondition[] = ["NEW", "USED_FUNCTIONAL"];
@@ -42,15 +43,37 @@ function newLine(): LineState {
 export function IssueStockForm({
   warehouses,
   articles,
+  defaults,
 }: {
   warehouses: WarehouseOption[];
   articles: ArticleOption[];
+  defaults?: {
+    warehouseId?: string;
+    articleId?: string;
+    condition?: "NEW" | "USED_FUNCTIONAL";
+  };
 }) {
   const router = useRouter();
-  const [warehouseId, setWarehouseId] = useState(warehouses[0]?.id ?? "");
+  const [warehouseId, setWarehouseId] = useState(
+    defaults?.warehouseId && warehouses.some((w) => w.id === defaults.warehouseId)
+      ? defaults.warehouseId
+      : (warehouses[0]?.id ?? ""),
+  );
   const [reason, setReason] = useState("");
   const [notes, setNotes] = useState("");
-  const [lines, setLines] = useState<LineState[]>([newLine()]);
+  const [lines, setLines] = useState<LineState[]>(() => {
+    if (defaults?.articleId) {
+      return [
+        {
+          key: crypto.randomUUID(),
+          article_id: defaults.articleId,
+          condition: defaults.condition ?? "NEW",
+          quantity: "1",
+        },
+      ];
+    }
+    return [newLine()];
+  });
   const [loading, setLoading] = useState(false);
 
   async function onSubmit(e: React.FormEvent) {
@@ -101,16 +124,16 @@ export function IssueStockForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-6">
+    <form onSubmit={onSubmit} className="space-y-6 pb-4">
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Informations générales</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2 sm:col-span-2">
+        <CardContent className="grid grid-cols-1 gap-4">
+          <div className="space-y-2">
             <Label>Dépôt</Label>
             <Select value={warehouseId} onValueChange={setWarehouseId}>
-              <SelectTrigger>
+              <SelectTrigger className="h-11 md:h-9">
                 <SelectValue placeholder="Choisir un dépôt" />
               </SelectTrigger>
               <SelectContent>
@@ -122,17 +145,18 @@ export function IssueStockForm({
               </SelectContent>
             </Select>
           </div>
-          <div className="space-y-2 sm:col-span-2">
+          <div className="space-y-2">
             <Label htmlFor="reason">Motif de sortie</Label>
             <Input
               id="reason"
+              className="h-11 md:h-9"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Livraison agence, pose chantier…"
               required
             />
           </div>
-          <div className="space-y-2 sm:col-span-2">
+          <div className="space-y-2">
             <Label htmlFor="notes">Notes</Label>
             <Textarea
               id="notes"
@@ -150,10 +174,11 @@ export function IssueStockForm({
           type="button"
           size="sm"
           variant="outline"
+          className="h-10"
           onClick={() => setLines((prev) => [...prev, newLine()])}
         >
           <Plus />
-          Ajouter une ligne
+          Ajouter
         </Button>
       </div>
 
@@ -165,7 +190,8 @@ export function IssueStockForm({
               <Button
                 type="button"
                 variant="ghost"
-                size="icon-sm"
+                size="icon"
+                className="touch-target"
                 disabled={lines.length === 1}
                 onClick={() =>
                   setLines((prev) => prev.filter((l) => l.key !== line.key))
@@ -174,8 +200,8 @@ export function IssueStockForm({
                 <Trash2 className="size-4" />
               </Button>
             </CardHeader>
-            <CardContent className="grid gap-4 sm:grid-cols-3">
-              <div className="space-y-2 sm:col-span-3">
+            <CardContent className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="space-y-2 md:col-span-2">
                 <Label>Article</Label>
                 <Select
                   value={line.article_id || undefined}
@@ -187,7 +213,7 @@ export function IssueStockForm({
                     )
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className="h-11 md:h-9">
                     <SelectValue placeholder="Article" />
                   </SelectTrigger>
                   <SelectContent>
@@ -213,7 +239,7 @@ export function IssueStockForm({
                     )
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger className="h-11 md:h-9">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -225,12 +251,14 @@ export function IssueStockForm({
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-2 sm:col-span-2">
+              <div className="space-y-2">
                 <Label>Quantité</Label>
                 <Input
                   type="number"
                   min={0.001}
                   step="any"
+                  inputMode="decimal"
+                  className="h-11 md:h-9"
                   value={line.quantity}
                   onChange={(e) =>
                     setLines((prev) =>
@@ -248,14 +276,11 @@ export function IssueStockForm({
         ))}
       </div>
 
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={() => router.back()}>
-          Annuler
-        </Button>
-        <Button type="submit" disabled={loading}>
-          {loading ? "Enregistrement…" : "Valider la sortie"}
-        </Button>
-      </div>
+      <FormStickyActions
+        loading={loading}
+        submitLabel="Valider la sortie"
+        onCancel={() => router.back()}
+      />
     </form>
   );
 }

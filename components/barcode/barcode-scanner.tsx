@@ -124,27 +124,7 @@ export function BarcodeScanner() {
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Caméra</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="overflow-hidden rounded-xl border bg-black/90 aspect-video">
-            <video ref={videoRef} className="h-full w-full object-cover" muted />
-          </div>
-          <div className="flex gap-2">
-            {!scanning ? (
-              <Button onClick={startCamera}>Démarrer le scan</Button>
-            ) : (
-              <Button variant="outline" onClick={stopCamera}>
-                Arrêter
-              </Button>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
+      <Card className="order-1 lg:order-2">
         <CardHeader>
           <CardTitle className="text-base">Saisie manuelle</CardTitle>
         </CardHeader>
@@ -153,15 +133,22 @@ export function BarcodeScanner() {
             <Label htmlFor="barcode">Code-barres / n° de série</Label>
             <Input
               id="barcode"
+              className="h-11 md:h-9"
               value={manual}
               onChange={(e) => setManual(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter") void lookup(manual);
               }}
               placeholder="Scanner ou coller un code…"
+              autoComplete="off"
+              inputMode="text"
             />
           </div>
-          <Button disabled={busy} onClick={() => void lookup(manual)}>
+          <Button
+            className="h-11 w-full md:h-9 md:w-auto"
+            disabled={busy}
+            onClick={() => void lookup(manual)}
+          >
             {busy ? "Recherche…" : "Rechercher"}
           </Button>
 
@@ -193,6 +180,32 @@ export function BarcodeScanner() {
               )}
             </div>
           ) : null}
+        </CardContent>
+      </Card>
+
+      <Card className="order-2 lg:order-1">
+        <CardHeader>
+          <CardTitle className="text-base">Caméra</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <div className="aspect-video overflow-hidden rounded-xl border bg-black/90">
+            <video ref={videoRef} className="h-full w-full object-cover" muted playsInline />
+          </div>
+          <div className="flex gap-2">
+            {!scanning ? (
+              <Button className="h-11 w-full md:h-9 md:w-auto" onClick={startCamera}>
+                Démarrer le scan
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                className="h-11 w-full md:h-9 md:w-auto"
+                onClick={stopCamera}
+              >
+                Arrêter
+              </Button>
+            )}
+          </div>
         </CardContent>
       </Card>
     </div>

@@ -33,7 +33,7 @@ export default async function CategoriesPage() {
     <div className="space-y-6">
       <PageHeader
         title="Catégories"
-        description="Organisation du catalogue par catégories et sous-catégories."
+        description="Créez, modifiez ou supprimez les catégories et sous-catégories du catalogue."
       />
 
       {grouped.length === 0 ? (

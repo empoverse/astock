@@ -19,6 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { FormStickyActions } from "@/components/inventory/form-sticky-actions";
 import type { ArticleOption, SupplierOption, WarehouseOption } from "./types";
 
 type LineState = {
@@ -43,16 +44,39 @@ export function ReceivePurchaseForm({
   warehouses,
   suppliers,
   articles,
+  defaults,
 }: {
   warehouses: WarehouseOption[];
   suppliers: SupplierOption[];
   articles: ArticleOption[];
+  defaults?: {
+    warehouseId?: string;
+    articleId?: string;
+    condition?: EquipmentCondition;
+  };
 }) {
   const router = useRouter();
-  const [warehouseId, setWarehouseId] = useState(warehouses[0]?.id ?? "");
+  const [warehouseId, setWarehouseId] = useState(
+    defaults?.warehouseId && warehouses.some((w) => w.id === defaults.warehouseId)
+      ? defaults.warehouseId
+      : (warehouses[0]?.id ?? ""),
+  );
   const [supplierId, setSupplierId] = useState<string>("none");
   const [notes, setNotes] = useState("");
-  const [lines, setLines] = useState<LineState[]>([newLine()]);
+  const [lines, setLines] = useState<LineState[]>(() => {
+    if (defaults?.articleId) {
+      return [
+        {
+          key: crypto.randomUUID(),
+          article_id: defaults.articleId,
+          condition: defaults.condition ?? "NEW",
+          quantity: "1",
+          serial_numbers: "",
+        },
+      ];
+    }
+    return [newLine()];
+  });
   const [loading, setLoading] = useState(false);
 
   const articleMap = useMemo(
@@ -122,7 +146,10 @@ export function ReceivePurchaseForm({
         notes: notes.trim() || null,
         items,
       });
-      notifySuccess("Réception enregistrée", { description: "Le stock a été mis à jour.", next: "Consultez le mouvement créé pour le détail." });
+      notifySuccess("Entrée enregistrée", {
+        description: "Le stock a été augmenté dans le dépôt choisi.",
+        next: "Consultez le mouvement créé pour le détail.",
+      });
       router.push(`/mouvements/${movementId}`);
       router.refresh();
     } catch (err) {
@@ -133,16 +160,16 @@ export function ReceivePurchaseForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-6">
+    <form onSubmit={onSubmit} className="space-y-6 pb-4">
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Informations générales</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
+        <CardContent className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div className="space-y-2">
             <Label>Dépôt de réception</Label>
             <Select value={warehouseId} onValueChange={setWarehouseId}>
-              <SelectTrigger>
+              <SelectTrigger className="h-11 md:h-9">
                 <SelectValue placeholder="Choisir un dépôt" />
               </SelectTrigger>
               <SelectContent>
@@ -157,7 +184,7 @@ export function ReceivePurchaseForm({
           <div className="space-y-2">
             <Label>Fournisseur (optionnel)</Label>
             <Select value={supplierId} onValueChange={setSupplierId}>
-              <SelectTrigger>
+              <SelectTrigger className="h-11 md:h-9">
                 <SelectValue placeholder="Sans fournisseur" />
               </SelectTrigger>
               <SelectContent>
@@ -189,10 +216,11 @@ export function ReceivePurchaseForm({
           type="button"
           size="sm"
           variant="outline"
+          className="h-10"
           onClick={() => setLines((prev) => [...prev, newLine()])}
         >
           <Plus />
-          Ajouter une ligne
+          Ajouter
         </Button>
       </div>
 
@@ -216,7 +244,8 @@ export function ReceivePurchaseForm({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon-sm"
+                  size="icon"
+                  className="touch-target"
                   onClick={() =>
                     setLines((prev) =>
                       prev.length > 1 ? prev.filter((l) => l.key !== line.key) : prev,
@@ -228,14 +257,14 @@ export function ReceivePurchaseForm({
                   <Trash2 className="size-4" />
                 </Button>
               </CardHeader>
-              <CardContent className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2 sm:col-span-2">
+              <CardContent className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="space-y-2 md:col-span-2">
                   <Label>Article</Label>
                   <Select
                     value={line.article_id || undefined}
                     onValueChange={(v) => updateLine(line.key, { article_id: v })}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="h-11 md:h-9">
                       <SelectValue placeholder="Sélectionner un article" />
                     </SelectTrigger>
                     <SelectContent>
@@ -257,7 +286,7 @@ export function ReceivePurchaseForm({
                       })
                     }
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="h-11 md:h-9">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -278,6 +307,8 @@ export function ReceivePurchaseForm({
                     type="number"
                     min={0.001}
                     step="any"
+                    inputMode="decimal"
+                    className="h-11 md:h-9"
                     value={line.quantity}
                     onChange={(e) =>
                       updateLine(line.key, { quantity: e.target.value })
@@ -285,7 +316,7 @@ export function ReceivePurchaseForm({
                   />
                 </div>
                 {serialized ? (
-                  <div className="space-y-2 sm:col-span-2">
+                  <div className="space-y-2 md:col-span-2">
                     <Label htmlFor={`serial-${line.key}`}>
                       Numéros de série (un par ligne)
                     </Label>
@@ -306,14 +337,11 @@ export function ReceivePurchaseForm({
         })}
       </div>
 
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={() => router.back()}>
-          Annuler
-        </Button>
-        <Button type="submit" disabled={loading}>
-          {loading ? "Enregistrement…" : "Enregistrer la réception"}
-        </Button>
-      </div>
+      <FormStickyActions
+        loading={loading}
+        submitLabel="Enregistrer l'entrée"
+        onCancel={() => router.back()}
+      />
     </form>
   );
 }
