@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -23,6 +23,13 @@ export const metadata: Metadata = {
   description: `Gestion du stock électrique — ${ORG_NAME}`,
 };
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#ffffff",
+};
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
@@ -31,12 +38,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <body
-        className="min-h-full flex flex-col bg-background font-sans text-foreground"
+        className="flex min-h-full flex-col overflow-x-hidden bg-background font-sans text-foreground"
         suppressHydrationWarning
       >
         <TooltipProvider>
           {children}
-          <Toaster richColors position="top-right" closeButton />
+          <Toaster
+            richColors
+            position="top-center"
+            closeButton
+            className="safe-top"
+          />
         </TooltipProvider>
       </body>
     </html>

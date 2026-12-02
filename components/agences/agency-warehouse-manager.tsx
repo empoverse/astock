@@ -4,13 +4,14 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { toast } from "sonner";
 import type { z } from "zod";
 import { Plus } from "lucide-react";
 import { agencySchema, warehouseSchema } from "@/lib/validations";
 import { upsertAgency, upsertWarehouse } from "@/lib/actions/catalog";
+import { notifyError, notifySuccess } from "@/lib/notify";
 import { WAREHOUSE_TYPE_LABELS } from "@/lib/constants";
 import type { Agency, Warehouse, WarehouseType } from "@/types/database";
+import { EntityActions } from "@/components/shared/entity-actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,6 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -132,24 +134,38 @@ export function AgencyWarehouseManager({
   async function onAgencySubmit(values: AgencyValues) {
     try {
       await upsertAgency(values, editingAgencyId ?? undefined);
-      toast.success("Agence enregistrée");
+      notifySuccess(editingAgencyId ? "Agence mise à jour" : "Agence créée", {
+        description: `"${values.name}" est enregistrée.`,
+        next: "Créez un dépôt d'agence dans l'onglet Dépôts si besoin.",
+      });
       setAgencyDialog(false);
       resetAgencyForm();
       router.refresh();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Erreur");
+      notifyError(
+        error,
+        "Enregistrement impossible",
+        "Vérifiez que le code agence est unique.",
+      );
     }
   }
 
   async function onWarehouseSubmit(values: WarehouseValues) {
     try {
       await upsertWarehouse(values, editingWarehouseId ?? undefined);
-      toast.success("Dépôt enregistré");
+      notifySuccess(editingWarehouseId ? "Dépôt mis à jour" : "Dépôt créé", {
+        description: `"${values.name}" est prêt pour le stock.`,
+        next: "Attribuez des accès dépôt aux utilisateurs si nécessaire.",
+      });
       setWarehouseDialog(false);
       resetWarehouseForm();
       router.refresh();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Erreur");
+      notifyError(
+        error,
+        "Enregistrement impossible",
+        "Vérifiez le code dépôt et le type (principal / agence).",
+      );
     }
   }
 
@@ -179,6 +195,10 @@ export function AgencyWarehouseManager({
               <DialogTitle>
                 {editingAgencyId ? "Modifier l'agence" : "Nouvelle agence"}
               </DialogTitle>
+              <DialogDescription>
+                Les agences regroupent les dépôts locaux et les utilisateurs
+                rattachés.
+              </DialogDescription>
             </DialogHeader>
             <form
               className="space-y-4"
@@ -224,7 +244,7 @@ export function AgencyWarehouseManager({
               <TableHead>Nom</TableHead>
               <TableHead>Ville</TableHead>
               <TableHead>Actif</TableHead>
-              <TableHead className="w-[100px]" />
+              <TableHead className="w-[72px]" />
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -239,16 +259,16 @@ export function AgencyWarehouseManager({
                   </Badge>
                 </TableCell>
                 <TableCell>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => {
+                  <EntityActions
+                    table="agencies"
+                    id={agency.id}
+                    isActive={agency.is_active}
+                    name={agency.name}
+                    onEdit={() => {
                       resetAgencyForm(agency);
                       setAgencyDialog(true);
                     }}
-                  >
-                    Modifier
-                  </Button>
+                  />
                 </TableCell>
               </TableRow>
             ))}
@@ -275,6 +295,9 @@ export function AgencyWarehouseManager({
               <DialogTitle>
                 {editingWarehouseId ? "Modifier le dépôt" : "Nouveau dépôt"}
               </DialogTitle>
+              <DialogDescription>
+                Les dépôts portent les soldes stock et les mouvements.
+              </DialogDescription>
             </DialogHeader>
             <form
               className="space-y-4"
@@ -356,7 +379,7 @@ export function AgencyWarehouseManager({
               <TableHead>Type</TableHead>
               <TableHead>Agence</TableHead>
               <TableHead>Actif</TableHead>
-              <TableHead className="w-[100px]" />
+              <TableHead className="w-[72px]" />
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -382,16 +405,16 @@ export function AgencyWarehouseManager({
                   </Badge>
                 </TableCell>
                 <TableCell>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => {
+                  <EntityActions
+                    table="warehouses"
+                    id={warehouse.id}
+                    isActive={warehouse.is_active}
+                    name={warehouse.name}
+                    onEdit={() => {
                       resetWarehouseForm(warehouse);
                       setWarehouseDialog(true);
                     }}
-                  >
-                    Modifier
-                  </Button>
+                  />
                 </TableCell>
               </TableRow>
             ))}

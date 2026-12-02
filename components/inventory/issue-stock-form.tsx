@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { notifyError, notifySuccess } from "@/lib/notify";
 import { Plus, Trash2 } from "lucide-react";
 import { issueStockAction } from "@/lib/actions/inventory";
 import { CONDITION_LABELS } from "@/lib/constants";
@@ -56,23 +56,23 @@ export function IssueStockForm({
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!warehouseId) {
-      toast.error("Sélectionnez un dépôt.");
+      notifyError(new Error("Sélectionnez un dépôt."), "Dépôt manquant", "Choisissez le dépôt source de la sortie.");
       return;
     }
     if (reason.trim().length < 2) {
-      toast.error("Indiquez un motif de sortie.");
+      notifyError(new Error("Indiquez un motif de sortie."), "Motif manquant", "Précisez pourquoi le stock sort (livraison, panne, etc.).");
       return;
     }
 
     const items = [];
     for (const line of lines) {
       if (!line.article_id) {
-        toast.error("Chaque ligne doit avoir un article.");
+        notifyError(new Error("Chaque ligne doit avoir un article."), "Article manquant", "Sélectionnez un article sur chaque ligne.");
         return;
       }
       const qty = Number(line.quantity);
       if (!Number.isFinite(qty) || qty <= 0) {
-        toast.error("Quantité invalide.");
+        notifyError(new Error("Quantité invalide."), "Quantité invalide", "Saisissez une quantité strictement positive.");
         return;
       }
       items.push({
@@ -90,11 +90,11 @@ export function IssueStockForm({
         notes: notes.trim() || null,
         items,
       });
-      toast.success("Sortie enregistrée.");
+      notifySuccess("Sortie enregistrée", { description: "Le stock a diminué dans le dépôt choisi.", next: "Vérifiez le mouvement créé si besoin." });
       router.push(`/mouvements/${movementId}`);
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Échec de la sortie.");
+      notifyError(err, "Échec de la sortie", "Vérifiez les quantités disponibles et vos droits.");
     } finally {
       setLoading(false);
     }

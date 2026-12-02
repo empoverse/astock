@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/table";
 import { TRACKING_MODE_LABELS } from "@/lib/constants";
 import type { Article, Category, TrackingMode } from "@/types/database";
+import { ArticleRowActions } from "@/components/articles/article-row-actions";
 
 export const metadata: Metadata = {
   title: "Articles",
@@ -98,9 +99,9 @@ export default async function ArticlesPage({
 
       <form
         method="get"
-        className="flex flex-col gap-3 rounded-xl border p-4 md:flex-row md:items-end"
+        className="grid grid-cols-1 gap-3 rounded-xl border p-3 sm:p-4 md:grid-cols-2 lg:grid-cols-[1fr_repeat(3,minmax(0,11rem))_auto] lg:items-end"
       >
-        <div className="flex-1 space-y-2">
+        <div className="space-y-2 md:col-span-2 lg:col-span-1">
           <label htmlFor="q" className="text-sm font-medium">
             Recherche
           </label>
@@ -119,7 +120,7 @@ export default async function ArticlesPage({
             id="categorie"
             name="categorie"
             defaultValue={params.categorie ?? "all"}
-            className="border-input bg-background h-9 w-[200px] rounded-md border px-3 text-sm shadow-xs"
+            className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm shadow-xs md:h-9"
           >
             <option value="all">Toutes</option>
             {(categories ?? []).map((c) => (
@@ -137,7 +138,7 @@ export default async function ArticlesPage({
             id="suivi"
             name="suivi"
             defaultValue={params.suivi ?? "all"}
-            className="border-input bg-background h-9 w-[220px] rounded-md border px-3 text-sm shadow-xs"
+            className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm shadow-xs md:h-9"
           >
             <option value="all">Tous</option>
             {(Object.keys(TRACKING_MODE_LABELS) as TrackingMode[]).map(
@@ -157,14 +158,14 @@ export default async function ArticlesPage({
             id="actif"
             name="actif"
             defaultValue={params.actif ?? "all"}
-            className="border-input bg-background h-9 w-[140px] rounded-md border px-3 text-sm shadow-xs"
+            className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm shadow-xs md:h-9"
           >
             <option value="all">Tous</option>
             <option value="true">Actifs</option>
             <option value="false">Inactifs</option>
           </select>
         </div>
-        <Button type="submit" variant="secondary">
+        <Button type="submit" variant="secondary" className="w-full lg:w-auto">
           Filtrer
         </Button>
       </form>
@@ -190,6 +191,7 @@ export default async function ArticlesPage({
                 <TableHead>Unité</TableHead>
                 <TableHead>Mode suivi</TableHead>
                 <TableHead>Actif</TableHead>
+                <TableHead className="w-[72px]" />
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -215,6 +217,13 @@ export default async function ArticlesPage({
                     <Badge variant={row.is_active ? "default" : "secondary"}>
                       {row.is_active ? "Oui" : "Non"}
                     </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <ArticleRowActions
+                      id={row.id}
+                      designation={row.designation}
+                      isActive={row.is_active}
+                    />
                   </TableCell>
                 </TableRow>
               ))}

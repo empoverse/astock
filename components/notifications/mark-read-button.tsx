@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { notifyError, notifySuccess } from "@/lib/notify";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 
@@ -20,10 +20,10 @@ export function MarkNotificationsReadButton() {
       .eq("user_id", user.id)
       .eq("is_read", false);
     if (error) {
-      toast.error(error.message);
+      notifyError(error, "Impossible de marquer comme lu", "Rechargez la page puis réessayez.");
       return;
     }
-    toast.success("Notifications marquées comme lues");
+    notifySuccess("Notifications marquées comme lues", { next: "Les nouvelles alertes apparaîtront ici." });
     router.refresh();
   }
 

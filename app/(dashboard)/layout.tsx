@@ -23,9 +23,11 @@ export default async function DashboardLayout({
   return (
     <SidebarProvider>
       <AppSidebar user={user} />
-      <SidebarInset>
+      <SidebarInset className="min-w-0 overflow-x-hidden">
         <AppHeader user={user} />
-        <div className="flex-1 p-4 md:p-6">{children}</div>
+        <div className="safe-pb mx-auto w-full min-w-0 max-w-[1600px] flex-1 space-y-0 px-3 py-4 sm:px-4 md:p-6">
+          {children}
+        </div>
       </SidebarInset>
     </SidebarProvider>
   );

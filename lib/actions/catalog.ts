@@ -92,6 +92,18 @@ export async function upsertSupplier(input: unknown, id?: string) {
   revalidatePath("/fournisseurs");
 }
 
+const ENTITY_PATHS: Record<
+  "articles" | "categories" | "subcategories" | "agencies" | "warehouses" | "suppliers",
+  string[]
+> = {
+  articles: ["/articles"],
+  categories: ["/categories", "/articles"],
+  subcategories: ["/categories", "/articles"],
+  agencies: ["/agences"],
+  warehouses: ["/agences", "/stock"],
+  suppliers: ["/fournisseurs", "/stock"],
+};
+
 export async function setEntityActive(
   table:
     | "articles"
@@ -107,5 +119,8 @@ export async function setEntityActive(
   const supabase = await createClient();
   const { error } = await supabase.from(table).update({ is_active }).eq("id", id);
   if (error) throw new Error(error.message);
-  revalidatePath("/");
+  for (const path of ENTITY_PATHS[table]) {
+    revalidatePath(path);
+  }
+  if (table === "articles") revalidatePath(`/articles/${id}`);
 }

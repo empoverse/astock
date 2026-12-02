@@ -36,12 +36,12 @@ export function StockFilters({
     <form
       action="/stock"
       method="get"
-      className="mb-4 flex flex-wrap items-end gap-3 rounded-lg border bg-card p-4"
+      className="mb-4 grid grid-cols-1 gap-3 rounded-lg border bg-card p-3 sm:grid-cols-2 sm:p-4 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto_auto] lg:items-end"
     >
-      <div className="grid w-full min-w-[180px] gap-1.5 sm:w-auto">
+      <div className="grid gap-1.5">
         <Label htmlFor="warehouse_id">Dépôt</Label>
         <Select name="warehouse_id" defaultValue={warehouseId ?? "all"}>
-          <SelectTrigger id="warehouse_id" className="w-full sm:w-[200px]">
+          <SelectTrigger id="warehouse_id" className="w-full">
             <SelectValue placeholder="Tous les dépôts" />
           </SelectTrigger>
           <SelectContent>
@@ -54,10 +54,10 @@ export function StockFilters({
           </SelectContent>
         </Select>
       </div>
-      <div className="grid w-full min-w-[180px] gap-1.5 sm:w-auto">
+      <div className="grid gap-1.5">
         <Label htmlFor="condition">État</Label>
         <Select name="condition" defaultValue={condition ?? "all"}>
-          <SelectTrigger id="condition" className="w-full sm:w-[200px]">
+          <SelectTrigger id="condition" className="w-full">
             <SelectValue placeholder="Tous les états" />
           </SelectTrigger>
           <SelectContent>
@@ -70,10 +70,10 @@ export function StockFilters({
           </SelectContent>
         </Select>
       </div>
-      <div className="grid w-full min-w-[200px] gap-1.5 sm:w-auto sm:min-w-[260px]">
+      <div className="grid gap-1.5 sm:col-span-2 lg:col-span-1">
         <Label htmlFor="article_id">Article</Label>
         <Select name="article_id" defaultValue={articleId ?? "all"}>
-          <SelectTrigger id="article_id" className="w-full sm:w-[280px]">
+          <SelectTrigger id="article_id" className="w-full">
             <SelectValue placeholder="Tous les articles" />
           </SelectTrigger>
           <SelectContent>
@@ -86,11 +86,11 @@ export function StockFilters({
           </SelectContent>
         </Select>
       </div>
-      <Button type="submit" variant="secondary">
+      <Button type="submit" variant="secondary" className="w-full lg:w-auto">
         Filtrer
       </Button>
       {(warehouseId || condition || articleId) && (
-        <Button variant="ghost" asChild>
+        <Button variant="ghost" className="w-full lg:w-auto" asChild>
           <Link href="/stock">Réinitialiser</Link>
         </Button>
       )}

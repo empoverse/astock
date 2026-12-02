@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { notifyError, notifySuccess } from "@/lib/notify";
 import {
   approveTransferAction,
   confirmReceptionAction,
@@ -69,14 +69,19 @@ export function TransferWorkflow({
     }),
   );
 
-  async function run(action: () => Promise<void>, key: string, success: string) {
+  async function run(
+    action: () => Promise<void>,
+    key: string,
+    success: string,
+    next = "Actualisez la fiche pour voir le nouvel état.",
+  ) {
     setLoading(key);
     try {
       await action();
-      toast.success(success);
+      notifySuccess(success, { next });
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Action impossible.");
+      notifyError(err, "Action impossible", "Vérifiez le statut du transfert et vos droits.");
     } finally {
       setLoading(null);
     }
@@ -93,7 +98,7 @@ export function TransferWorkflow({
       const recv = Number(line.quantity_received);
       const dmg = Number(line.quantity_damaged);
       if (!Number.isFinite(recv) || recv < 0 || !Number.isFinite(dmg) || dmg < 0) {
-        toast.error("Quantités de réception invalides.");
+        notifyError(new Error("Quantités de réception invalides."), "Quantités invalides", "Saisissez des nombres ≥ 0 pour reçu et endommagé.");
         return;
       }
       if (recv + dmg <= 0) continue;
@@ -105,7 +110,7 @@ export function TransferWorkflow({
       });
     }
     if (payload.length === 0) {
-      toast.error("Indiquez au moins une quantité reçue.");
+      notifyError(new Error("Indiquez au moins une quantité reçue."), "Aucune quantité", "Renseignez au moins une ligne avant de confirmer.");
       return;
     }
     await run(
@@ -230,7 +235,7 @@ export function TransferWorkflow({
               <p className="text-xs text-muted-foreground">
                 Reste à recevoir : {formatQuantity(line.max)}
               </p>
-              <div className="mt-2 grid grid-cols-2 gap-3">
+              <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
                   <Label>Qté reçue</Label>
                   <Input

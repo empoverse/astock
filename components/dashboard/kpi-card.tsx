@@ -22,17 +22,19 @@ export function KpiCard({
   className?: string;
 }) {
   return (
-    <Card className={cn(className)}>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium">{title}</CardTitle>
+    <Card className={cn("min-w-0", className)}>
+      <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0 pb-2">
+        <CardTitle className="text-sm leading-snug font-medium text-balance">
+          {title}
+        </CardTitle>
         {Icon ? (
-          <Icon className="size-4 text-muted-foreground" aria-hidden />
+          <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
         ) : null}
       </CardHeader>
       <CardContent>
-        <div className="text-2xl font-bold tabular-nums">{value}</div>
+        <div className="text-xl font-bold tabular-nums sm:text-2xl">{value}</div>
         {description ? (
-          <CardDescription className="mt-1">{description}</CardDescription>
+          <CardDescription className="mt-1 text-pretty">{description}</CardDescription>
         ) : null}
       </CardContent>
     </Card>

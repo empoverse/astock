@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { notifyError, notifySuccess } from "@/lib/notify";
 import { Plus, Trash2 } from "lucide-react";
 import { createTransferAction } from "@/lib/actions/inventory";
 import { CONDITION_LABELS } from "@/lib/constants";
@@ -54,23 +54,23 @@ export function CreateTransferForm({
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!sourceId || !destId) {
-      toast.error("Dépôts source et destination requis.");
+      notifyError(new Error("Dépôts source et destination requis."), "Dépôts manquants", "Choisissez la source et la destination.");
       return;
     }
     if (sourceId === destId) {
-      toast.error("Les dépôts source et destination doivent être différents.");
+      notifyError(new Error("Les dépôts source et destination doivent être différents."), "Dépôts identiques", "Choisissez deux dépôts distincts.");
       return;
     }
 
     const items = [];
     for (const line of lines) {
       if (!line.article_id) {
-        toast.error("Chaque ligne doit avoir un article.");
+        notifyError(new Error("Chaque ligne doit avoir un article."), "Article manquant", "Sélectionnez un article sur chaque ligne.");
         return;
       }
       const qty = Number(line.quantity);
       if (!Number.isFinite(qty) || qty <= 0) {
-        toast.error("Quantité invalide.");
+        notifyError(new Error("Quantité invalide."), "Quantité invalide", "Saisissez une quantité strictement positive.");
         return;
       }
       items.push({
@@ -88,11 +88,11 @@ export function CreateTransferForm({
         notes: notes.trim() || null,
         items,
       });
-      toast.success("Demande de transfert créée.");
+      notifySuccess("Demande de transfert créée", { description: "Le transfert est en brouillon.", next: "Soumettez-le pour validation depuis la fiche transfert." });
       router.push(`/transferts/${transferId}`);
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Échec de la création.");
+      notifyError(err, "Échec de la création", "Vérifiez le stock disponible sur le dépôt source.");
     } finally {
       setLoading(false);
     }

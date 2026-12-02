@@ -4,12 +4,13 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { toast } from "sonner";
 import type { z } from "zod";
 import { Plus } from "lucide-react";
 import { supplierSchema } from "@/lib/validations";
 import { upsertSupplier } from "@/lib/actions/catalog";
+import { notifyError, notifySuccess } from "@/lib/notify";
 import type { Supplier } from "@/types/database";
+import { EntityActions } from "@/components/shared/entity-actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,6 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -83,12 +85,22 @@ export function SupplierManager({ suppliers }: { suppliers: Supplier[] }) {
   async function onSubmit(values: SupplierValues) {
     try {
       await upsertSupplier(values, editingId ?? undefined);
-      toast.success("Fournisseur enregistré");
+      notifySuccess(
+        editingId ? "Fournisseur mis à jour" : "Fournisseur créé",
+        {
+          description: `"${values.name}" est disponible pour les réceptions.`,
+          next: "Utilisez-le lors d'une réception d'achat depuis Stock.",
+        },
+      );
       setOpen(false);
       loadSupplier();
       router.refresh();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Erreur");
+      notifyError(
+        error,
+        "Enregistrement impossible",
+        "Vérifiez le code unique et les coordonnées, puis réessayez.",
+      );
     }
   }
 
@@ -112,6 +124,9 @@ export function SupplierManager({ suppliers }: { suppliers: Supplier[] }) {
             <DialogTitle>
               {editingId ? "Modifier le fournisseur" : "Nouveau fournisseur"}
             </DialogTitle>
+            <DialogDescription>
+              Les fournisseurs apparaissent dans les réceptions d&apos;achat.
+            </DialogDescription>
           </DialogHeader>
           <form className="space-y-4" onSubmit={form.handleSubmit(onSubmit)}>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -162,7 +177,7 @@ export function SupplierManager({ suppliers }: { suppliers: Supplier[] }) {
             <TableHead>Contact</TableHead>
             <TableHead>E-mail</TableHead>
             <TableHead>Actif</TableHead>
-            <TableHead className="w-[100px]" />
+            <TableHead className="w-[72px]" />
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -178,16 +193,16 @@ export function SupplierManager({ suppliers }: { suppliers: Supplier[] }) {
                 </Badge>
               </TableCell>
               <TableCell>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => {
+                <EntityActions
+                  table="suppliers"
+                  id={supplier.id}
+                  isActive={supplier.is_active}
+                  name={supplier.name}
+                  onEdit={() => {
                     loadSupplier(supplier);
                     setOpen(true);
                   }}
-                >
-                  Modifier
-                </Button>
+                />
               </TableCell>
             </TableRow>
           ))}

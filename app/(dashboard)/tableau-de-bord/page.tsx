@@ -99,7 +99,7 @@ export default async function TableauDeBordPage() {
         />
       </section>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-3 sm:gap-4">
         {(Object.keys(CONDITION_LABELS) as EquipmentCondition[]).map((key) => (
           <KpiCard
             key={key}
@@ -110,43 +110,43 @@ export default async function TableauDeBordPage() {
       </div>
 
       <section className="grid gap-4 lg:grid-cols-3">
-        <Card>
+        <Card className="min-w-0 overflow-hidden">
           <CardHeader>
             <CardTitle>Stock par catégorie</CardTitle>
             <CardDescription>Répartition des quantités en stock</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="min-w-0">
             <CategoryStockChart data={stats.byCategory} />
           </CardContent>
         </Card>
-        <Card>
+        <Card className="min-w-0 overflow-hidden">
           <CardHeader>
             <CardTitle>Stock par dépôt</CardTitle>
             <CardDescription>Quantités par entrepôt</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="min-w-0">
             <WarehouseStockBarChart data={stats.byWarehouse} />
           </CardContent>
         </Card>
-        <Card>
+        <Card className="min-w-0 overflow-hidden">
           <CardHeader>
             <CardTitle>Stock par état</CardTitle>
             <CardDescription>Neuf, occasion, endommagé</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="min-w-0">
             <ConditionStockChart data={stats.byCondition} />
           </CardContent>
         </Card>
       </section>
 
       <div className="grid gap-4 xl:grid-cols-2">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <div>
+        <Card className="min-w-0 overflow-hidden">
+          <CardHeader className="flex flex-col gap-3 space-y-0 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
               <CardTitle>Mouvements récents</CardTitle>
               <CardDescription>Dix derniers enregistrements</CardDescription>
             </div>
-            <Button variant="outline" size="sm" asChild>
+            <Button variant="outline" size="sm" className="w-full sm:w-auto" asChild>
               <Link href="/mouvements">Voir tout</Link>
             </Button>
           </CardHeader>
@@ -186,13 +186,13 @@ export default async function TableauDeBordPage() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0">
-            <div>
+        <Card className="min-w-0 overflow-hidden">
+          <CardHeader className="flex flex-col gap-3 space-y-0 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
               <CardTitle>Transferts en attente</CardTitle>
               <CardDescription>Demandes non finalisées</CardDescription>
             </div>
-            <Button variant="outline" size="sm" asChild>
+            <Button variant="outline" size="sm" className="w-full sm:w-auto" asChild>
               <Link href="/transferts">Voir tout</Link>
             </Button>
           </CardHeader>
@@ -238,13 +238,13 @@ export default async function TableauDeBordPage() {
         </Card>
       </div>
 
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
-          <div>
+      <Card className="min-w-0 overflow-hidden">
+        <CardHeader className="flex flex-col gap-3 space-y-0 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
             <CardTitle>Articles sous seuil minimum</CardTitle>
             <CardDescription>Alertes de réapprovisionnement</CardDescription>
           </div>
-          <Button variant="outline" size="sm" asChild>
+          <Button variant="outline" size="sm" className="w-full sm:w-auto" asChild>
             <Link href="/articles">Catalogue</Link>
           </Button>
         </CardHeader>

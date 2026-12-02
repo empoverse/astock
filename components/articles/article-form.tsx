@@ -4,10 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { toast } from "sonner";
 import type { z } from "zod";
 import { articleSchema } from "@/lib/validations";
 import { upsertArticle } from "@/lib/actions/catalog";
+import { notifyError, notifySuccess } from "@/lib/notify";
 import { TRACKING_MODE_LABELS } from "@/lib/constants";
 import type { Article, Category, Subcategory } from "@/types/database";
 import { Button } from "@/components/ui/button";
@@ -85,14 +85,22 @@ export function ArticleForm({
     setSubmitting(true);
     try {
       await upsertArticle(values, article?.id);
-      toast.success(
+      notifySuccess(
         article ? "Article mis à jour" : "Article créé avec succès",
+        {
+          description: `"${values.ref}" — ${values.designation}`,
+          next: article
+            ? "Les changements s'appliquent aux prochains mouvements."
+            : "Ajoutez du stock via Réception ou Ajustement.",
+        },
       );
       router.push(article ? `/articles/${article.id}` : "/articles");
       router.refresh();
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Erreur lors de l'enregistrement",
+      notifyError(
+        error,
+        "Enregistrement impossible",
+        "Vérifiez la référence unique et les champs obligatoires.",
       );
     } finally {
       setSubmitting(false);
@@ -104,7 +112,7 @@ export function ArticleForm({
 
   return (
     <form
-      className="space-y-6 rounded-xl border p-6"
+      className="space-y-6 rounded-xl border p-4 sm:p-6"
       onSubmit={form.handleSubmit(onSubmit)}
     >
       <div className="grid gap-4 md:grid-cols-2">

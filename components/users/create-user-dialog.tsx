@@ -2,14 +2,15 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
 import { createUserAction } from "@/lib/actions/users";
+import { notifyError, notifySuccess } from "@/lib/notify";
 import { ROLE_LABELS } from "@/lib/constants";
 import type { AppRole } from "@/types/database";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -53,11 +54,18 @@ export function CreateUserDialog({
         roles,
         warehouse_ids: warehouseIds,
       });
-      toast.success("Utilisateur créé");
+      notifySuccess("Utilisateur créé", {
+        description: "Le compte est actif et peut se connecter immédiatement.",
+        next: "Communiquez l'e-mail et le mot de passe temporaire à l'utilisateur.",
+      });
       setOpen(false);
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Erreur");
+      notifyError(
+        err,
+        "Création impossible",
+        "Vérifiez que l'e-mail n'existe pas déjà et que le mot de passe fait 8 caractères min.",
+      );
     } finally {
       setLoading(false);
     }
@@ -71,6 +79,10 @@ export function CreateUserDialog({
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Créer un utilisateur</DialogTitle>
+          <DialogDescription>
+            Attribuez au moins un rôle et les dépôts auxquels la personne aura
+            accès.
+          </DialogDescription>
         </DialogHeader>
         <form className="space-y-4" onSubmit={onSubmit}>
           <div className="space-y-2">

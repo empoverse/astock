@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { BrowserMultiFormatReader } from "@zxing/browser";
-import { toast } from "sonner";
+import { notifyError } from "@/lib/notify";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -80,10 +80,10 @@ export function BarcodeScanner() {
           barcode: article.barcode,
         });
       } else {
-        toast.error("Aucun article ou équipement trouvé.");
+        notifyError(new Error("Aucun article ou équipement trouvé."), "Introuvable", "Vérifiez le code ou créez l'article dans le catalogue.");
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Erreur de recherche");
+      notifyError(err, "Erreur de recherche", "Réessayez ou saisissez le code manuellement.");
     } finally {
       setBusy(false);
     }
@@ -109,7 +109,7 @@ export function BarcodeScanner() {
         },
       );
     } catch {
-      toast.error("Impossible d'accéder à la caméra.");
+      notifyError(new Error("Impossible d'accéder à la caméra."), "Caméra indisponible", "Autorisez la caméra ou utilisez la saisie manuelle.");
       setScanning(false);
     }
   }

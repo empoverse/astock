@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { notifyError, notifySuccess } from "@/lib/notify";
 import { changeConditionAction } from "@/lib/actions/inventory";
 import { CONDITION_LABELS } from "@/lib/constants";
 import type { EquipmentCondition } from "@/types/database";
@@ -33,20 +33,20 @@ export function ChangeConditionForm({
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (condition === currentCondition) {
-      toast.error("Choisissez un nouvel état.");
+      notifyError(new Error("Choisissez un nouvel état."), "État inchangé", "Sélectionnez un état différent de l'actuel.");
       return;
     }
     if (reason.trim().length < 2) {
-      toast.error("Motif requis.");
+      notifyError(new Error("Motif requis."), "Motif manquant", "Indiquez pourquoi l'état change.");
       return;
     }
     setLoading(true);
     try {
       await changeConditionAction(equipmentUnitId, condition, reason.trim());
-      toast.success("État mis à jour.");
+      notifySuccess("État mis à jour", { next: "L'historique de l'équipement reflète ce changement." });
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Échec du changement.");
+      notifyError(err, "Échec du changement", "Vérifiez vos droits et réessayez.");
     } finally {
       setLoading(false);
     }

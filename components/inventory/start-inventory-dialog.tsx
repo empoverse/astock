@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { notifyError, notifySuccess } from "@/lib/notify";
 import { startInventorySession } from "@/lib/actions/inventory-sessions";
 import { Button } from "@/components/ui/button";
 import {
@@ -34,11 +34,11 @@ export function StartInventoryDialog({
         String(fd.get("warehouse_id")),
         String(fd.get("notes") || "") || undefined,
       );
-      toast.success("Session d'inventaire démarrée");
+      notifySuccess("Session d'inventaire démarrée", { description: "Vous pouvez saisir les comptages.", next: "Complétez chaque ligne puis clôturez la session." });
       setOpen(false);
       router.push(`/inventaires/${id}`);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Erreur");
+      notifyError(err, "Impossible de démarrer", "Choisissez un dépôt actif et réessayez.");
     } finally {
       setLoading(false);
     }

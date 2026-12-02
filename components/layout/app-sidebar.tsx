@@ -30,10 +30,12 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
+  useSidebar,
 } from "@/components/ui/sidebar";
-import { APP_NAME, NAV_ITEMS, ORG_SHORT, ROLE_LABELS } from "@/lib/constants";
+import { NAV_ITEMS, ROLE_LABELS } from "@/lib/constants";
 import type { AppRole, CurrentUser } from "@/types/database";
 import { Badge } from "@/components/ui/badge";
+import { AppLogo } from "@/components/layout/app-logo";
 
 const ICONS: Record<string, LucideIcon> = {
   LayoutDashboard,
@@ -53,6 +55,7 @@ const ICONS: Record<string, LucideIcon> = {
 
 export function AppSidebar({ user }: { user: CurrentUser }) {
   const pathname = usePathname();
+  const { isMobile, setOpenMobile } = useSidebar();
 
   const items = NAV_ITEMS.filter((item) =>
     item.roles.some(
@@ -60,17 +63,14 @@ export function AppSidebar({ user }: { user: CurrentUser }) {
     ),
   );
 
+  function closeMobileNav() {
+    if (isMobile) setOpenMobile(false);
+  }
+
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="border-b border-sidebar-border px-4 py-4">
-        <Link href="/tableau-de-bord" className="flex flex-col gap-0.5">
-          <span className="text-xs font-semibold tracking-[0.18em] text-sidebar-foreground/60 uppercase">
-            {ORG_SHORT}
-          </span>
-          <span className="text-base font-semibold text-sidebar-foreground">
-            {APP_NAME}
-          </span>
-        </Link>
+      <SidebarHeader className="border-b border-sidebar-border px-3 py-3">
+        <AppLogo onNavigate={closeMobileNav} />
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
@@ -84,7 +84,7 @@ export function AppSidebar({ user }: { user: CurrentUser }) {
                 return (
                   <SidebarMenuItem key={item.href}>
                     <SidebarMenuButton asChild isActive={active} tooltip={item.title}>
-                      <Link href={item.href}>
+                      <Link href={item.href} onClick={closeMobileNav}>
                         <Icon />
                         <span>{item.title}</span>
                       </Link>
@@ -96,8 +96,8 @@ export function AppSidebar({ user }: { user: CurrentUser }) {
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter className="border-t border-sidebar-border p-3">
-        <div className="flex flex-col gap-1 px-1">
+      <SidebarFooter className="safe-pb border-t border-sidebar-border p-3">
+        <div className="flex min-w-0 flex-col gap-1 px-1">
           <p className="truncate text-sm font-medium">
             {user.profile?.full_name ?? user.email}
           </p>

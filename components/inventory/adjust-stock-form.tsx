@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { notifyError, notifySuccess } from "@/lib/notify";
 import { adjustStockAction } from "@/lib/actions/inventory";
 import { CONDITION_LABELS } from "@/lib/constants";
 import type { EquipmentCondition } from "@/types/database";
@@ -47,16 +47,16 @@ export function AdjustStockForm({
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!warehouseId || !articleId) {
-      toast.error("Dépôt et article requis.");
+      notifyError(new Error("Dépôt et article requis."), "Champs incomplets", "Sélectionnez le dépôt et l'article à corriger.");
       return;
     }
     const qty = Number(newQuantity);
     if (!Number.isFinite(qty) || qty < 0) {
-      toast.error("Nouvelle quantité invalide.");
+      notifyError(new Error("Nouvelle quantité invalide."), "Quantité invalide", "La nouvelle quantité doit être ≥ 0.");
       return;
     }
     if (reason.trim().length < 2) {
-      toast.error("Motif requis.");
+      notifyError(new Error("Motif requis."), "Motif manquant", "Indiquez pourquoi vous corrigez le solde.");
       return;
     }
 
@@ -69,11 +69,11 @@ export function AdjustStockForm({
         new_quantity: qty,
         reason: reason.trim(),
       });
-      toast.success("Ajustement enregistré.");
+      notifySuccess("Ajustement enregistré", { description: "Le solde a été corrigé.", next: "Le mouvement d'ajustement est consultable dans l'historique." });
       router.push(`/mouvements/${movementId}`);
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Échec de l'ajustement.");
+      notifyError(err, "Échec de l'ajustement", "Vérifiez le motif et vos droits gestionnaire.");
     } finally {
       setLoading(false);
     }

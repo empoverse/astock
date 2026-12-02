@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { notifyError, notifySuccess } from "@/lib/notify";
 import {
   completeInventorySession,
   updateInventoryCount,
@@ -45,16 +45,16 @@ export function InventoryCountForm({
   async function saveCount(itemId: string, value: string) {
     const qty = Number(value);
     if (Number.isNaN(qty) || qty < 0) {
-      toast.error("Quantité invalide");
+      notifyError(new Error("Quantité invalide"), "Quantité invalide", "Saisissez un nombre ≥ 0.");
       return;
     }
     setSaving(itemId);
     try {
       await updateInventoryCount(itemId, qty);
-      toast.success("Comptage enregistré");
+      notifySuccess("Comptage enregistré", { next: "Passez à la ligne suivante ou clôturez quand tout est compté." });
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Erreur");
+      notifyError(err, "Enregistrement impossible", "Réessayez ou rechargez la page.");
     } finally {
       setSaving(null);
     }
@@ -63,10 +63,10 @@ export function InventoryCountForm({
   async function complete() {
     try {
       await completeInventorySession(sessionId);
-      toast.success("Inventaire clôturé");
+      notifySuccess("Inventaire clôturé", { description: "La session est terminée.", next: "Consultez les écarts éventuels dans le détail." });
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Erreur");
+      notifyError(err, "Clôture impossible", "Vérifiez que tous les comptages sont valides.");
     }
   }
 

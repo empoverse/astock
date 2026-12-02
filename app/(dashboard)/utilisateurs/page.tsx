@@ -15,6 +15,7 @@ import {
 import { ROLE_LABELS } from "@/lib/constants";
 import type { AppRole } from "@/types/database";
 import { CreateUserDialog } from "@/components/users/create-user-dialog";
+import { UserRowActions } from "@/components/users/user-row-actions";
 
 export const metadata = { title: "Utilisateurs" };
 
@@ -65,6 +66,7 @@ export default async function UtilisateursPage() {
                 <TableHead>E-mail</TableHead>
                 <TableHead>Rôles</TableHead>
                 <TableHead>Statut</TableHead>
+                <TableHead className="w-[72px]" />
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -87,6 +89,14 @@ export default async function UtilisateursPage() {
                     <Badge variant={p.is_active ? "default" : "outline"}>
                       {p.is_active ? "Actif" : "Inactif"}
                     </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <UserRowActions
+                      userId={p.id}
+                      name={p.full_name || p.email}
+                      isActive={p.is_active}
+                      disabled={p.id === user.id}
+                    />
                   </TableCell>
                 </TableRow>
               ))}

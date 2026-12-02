@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { notifyError, notifySuccess } from "@/lib/notify";
 import { Plus, Trash2 } from "lucide-react";
 import { receivePurchaseAction } from "@/lib/actions/inventory";
 import { CONDITION_LABELS, TRACKING_MODE_LABELS } from "@/lib/constants";
@@ -69,19 +69,19 @@ export function ReceivePurchaseForm({
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!warehouseId) {
-      toast.error("Sélectionnez un dépôt.");
+      notifyError(new Error("Sélectionnez un dépôt."), "Dépôt manquant", "Choisissez le dépôt qui reçoit la marchandise.");
       return;
     }
 
     const items = [];
     for (const line of lines) {
       if (!line.article_id) {
-        toast.error("Chaque ligne doit avoir un article.");
+        notifyError(new Error("Chaque ligne doit avoir un article."), "Article manquant", "Sélectionnez un article sur chaque ligne.");
         return;
       }
       const qty = Number(line.quantity);
       if (!Number.isFinite(qty) || qty <= 0) {
-        toast.error("Quantité invalide.");
+        notifyError(new Error("Quantité invalide."), "Quantité invalide", "Saisissez une quantité strictement positive.");
         return;
       }
       const article = articleMap.get(line.article_id);
@@ -91,8 +91,12 @@ export function ReceivePurchaseForm({
         .filter(Boolean);
       if (article?.tracking_mode === "SERIALIZED") {
         if (serials.length !== qty) {
-          toast.error(
-            `L'article ${article.ref} requiert ${qty} numéro(s) de série (un par ligne).`,
+          notifyError(
+            new Error(
+              `L'article ${article.ref} requiert ${qty} numéro(s) de série (un par ligne).`,
+            ),
+            "N° de série incomplets",
+            "Saisissez un numéro par ligne, autant que la quantité.",
           );
           return;
         }
@@ -106,7 +110,7 @@ export function ReceivePurchaseForm({
     }
 
     if (items.length === 0) {
-      toast.error("Ajoutez au moins un article.");
+      notifyError(new Error("Ajoutez au moins un article."), "Lignes vides", "Ajoutez au moins une ligne avant d'enregistrer.");
       return;
     }
 
@@ -118,11 +122,11 @@ export function ReceivePurchaseForm({
         notes: notes.trim() || null,
         items,
       });
-      toast.success("Réception enregistrée.");
+      notifySuccess("Réception enregistrée", { description: "Le stock a été mis à jour.", next: "Consultez le mouvement créé pour le détail." });
       router.push(`/mouvements/${movementId}`);
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Échec de la réception.");
+      notifyError(err, "Échec de la réception", "Vérifiez le stock, les n° de série et vos droits.");
     } finally {
       setLoading(false);
     }
