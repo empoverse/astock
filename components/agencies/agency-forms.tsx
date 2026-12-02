@@ -121,7 +121,7 @@ export function AgencyForms({
               <select
                 id="w-type"
                 name="warehouse_type"
-                className="flex h-9 w-full rounded-md border bg-transparent px-3 text-sm"
+                className="native-select"
                 defaultValue="AGENCY"
               >
                 <option value="PRIMARY">Stock principal</option>
@@ -133,7 +133,7 @@ export function AgencyForms({
               <select
                 id="w-agency"
                 name="agency_id"
-                className="flex h-9 w-full rounded-md border bg-transparent px-3 text-sm"
+                className="native-select"
                 defaultValue=""
               >
                 <option value="">Aucune (principal)</option>

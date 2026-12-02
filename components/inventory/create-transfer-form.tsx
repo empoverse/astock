@@ -7,6 +7,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { createTransferAction } from "@/lib/actions/inventory";
 import { CONDITION_LABELS } from "@/lib/constants";
 import type { EquipmentCondition } from "@/types/database";
+import { ArticleBarcodeScan } from "@/components/barcode/article-barcode-scan";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -29,9 +30,9 @@ type LineState = {
   quantity: string;
 };
 
-function newLine(): LineState {
+function newLine(key = crypto.randomUUID()): LineState {
   return {
-    key: crypto.randomUUID(),
+    key,
     article_id: "",
     condition: "NEW",
     quantity: "1",
@@ -49,8 +50,24 @@ export function CreateTransferForm({
   const [sourceId, setSourceId] = useState(warehouses[0]?.id ?? "");
   const [destId, setDestId] = useState(warehouses[1]?.id ?? warehouses[0]?.id ?? "");
   const [notes, setNotes] = useState("");
-  const [lines, setLines] = useState<LineState[]>([newLine()]);
+  // Stable key on first paint so SSR and client HTML match.
+  const [lines, setLines] = useState<LineState[]>([newLine("line-0")]);
   const [loading, setLoading] = useState(false);
+
+  function applyScannedArticle(article: ArticleOption) {
+    setLines((prev) => {
+      const empty = prev.find((line) => !line.article_id);
+      if (empty) {
+        return prev.map((line) =>
+          line.key === empty.key
+            ? { ...line, article_id: article.id }
+            : line,
+        );
+      }
+      return [...prev, { ...newLine(), article_id: article.id }];
+    });
+    return true;
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -148,18 +165,25 @@ export function CreateTransferForm({
         </CardContent>
       </Card>
 
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-sm font-medium">Articles</span>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="h-10"
-          onClick={() => setLines((prev) => [...prev, newLine()])}
-        >
-          <Plus />
-          Ajouter
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <ArticleBarcodeScan
+            articles={articles}
+            continuous
+            label="Scanner"
+            onArticle={(article) => applyScannedArticle(article)}
+          />
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => setLines((prev) => [...prev, newLine()])}
+          >
+            <Plus />
+            Ajouter
+          </Button>
+        </div>
       </div>
 
       <div className="space-y-4">
@@ -182,7 +206,22 @@ export function CreateTransferForm({
             </CardHeader>
             <CardContent className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div className="space-y-2 md:col-span-2">
-                <Label>Article</Label>
+                <div className="flex items-center justify-between gap-2">
+                  <Label>Article</Label>
+                  <ArticleBarcodeScan
+                    articles={articles}
+                    label="Scanner"
+                    onArticle={(article) =>
+                      setLines((prev) =>
+                        prev.map((l) =>
+                          l.key === line.key
+                            ? { ...l, article_id: article.id }
+                            : l,
+                        ),
+                      )
+                    }
+                  />
+                </div>
                 <Select
                   value={line.article_id || undefined}
                   onValueChange={(v) =>
@@ -193,7 +232,7 @@ export function CreateTransferForm({
                     )
                   }
                 >
-                  <SelectTrigger className="h-11 md:h-9">
+                  <SelectTrigger>
                     <SelectValue placeholder="Article" />
                   </SelectTrigger>
                   <SelectContent>

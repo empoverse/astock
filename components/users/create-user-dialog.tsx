@@ -106,7 +106,7 @@ export function CreateUserDialog({
             <select
               id="agency_id"
               name="agency_id"
-              className="flex h-9 w-full rounded-md border bg-transparent px-3 text-sm"
+              className="native-select"
               defaultValue=""
             >
               <option value="">Aucune</option>

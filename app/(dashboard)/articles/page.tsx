@@ -121,7 +121,7 @@ export default async function ArticlesPage({
             id="categorie"
             name="categorie"
             defaultValue={params.categorie ?? "all"}
-            className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm shadow-xs md:h-9"
+            className="native-select"
           >
             <option value="all">Toutes</option>
             {(categories ?? []).map((c) => (
@@ -139,7 +139,7 @@ export default async function ArticlesPage({
             id="suivi"
             name="suivi"
             defaultValue={params.suivi ?? "all"}
-            className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm shadow-xs md:h-9"
+            className="native-select"
           >
             <option value="all">Tous</option>
             {(Object.keys(TRACKING_MODE_LABELS) as TrackingMode[]).map(
@@ -159,7 +159,7 @@ export default async function ArticlesPage({
             id="actif"
             name="actif"
             defaultValue={params.actif ?? "all"}
-            className="border-input bg-background h-10 w-full rounded-md border px-3 text-sm shadow-xs md:h-9"
+            className="native-select"
           >
             <option value="all">Tous</option>
             <option value="true">Actifs</option>

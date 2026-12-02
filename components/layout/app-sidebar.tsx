@@ -68,7 +68,7 @@ export function AppSidebar({ user }: { user: CurrentUser }) {
   }
 
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar collapsible="offcanvas">
       <SidebarHeader className="border-b border-sidebar-border px-3 py-3">
         <AppLogo onNavigate={closeMobileNav} />
       </SidebarHeader>

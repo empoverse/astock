@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Toaster } from "@/components/ui/sonner";
+import { ThemeProvider } from "@/components/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { APP_NAME, ORG_NAME } from "@/lib/constants";
 import "./globals.css";
@@ -21,10 +22,20 @@ export const metadata: Metadata = {
     template: `%s · ${APP_NAME}`,
   },
   description: `Gestion du stock électrique — ${ORG_NAME}`,
+  applicationName: APP_NAME,
+  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [
+      { url: "/icons/favicon-16.png", sizes: "16x16", type: "image/png" },
+      { url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+  },
   appleWebApp: {
     capable: true,
     title: APP_NAME,
-    statusBarStyle: "default",
+    statusBarStyle: "black-translucent",
   },
   formatDetection: {
     telephone: false,
@@ -36,7 +47,10 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   viewportFit: "cover",
-  themeColor: "#ffffff",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -50,15 +64,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         className="flex min-h-full flex-col overflow-x-hidden bg-background font-sans text-foreground"
         suppressHydrationWarning
       >
-        <TooltipProvider>
-          {children}
-          <Toaster
-            richColors
-            position="top-center"
-            closeButton
-            className="safe-top"
-          />
-        </TooltipProvider>
+        <ThemeProvider>
+          <TooltipProvider>
+            {children}
+            <Toaster
+              richColors
+              position="top-center"
+              closeButton
+              className="safe-top"
+            />
+          </TooltipProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

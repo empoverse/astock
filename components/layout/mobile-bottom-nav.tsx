@@ -3,13 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  ArrowDownToLine,
+  ClipboardList,
+  FileText,
   LayoutDashboard,
-  Menu,
   Package,
-  ScanLine,
+  UserRound,
 } from "lucide-react";
-import { useSidebar } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 
 const TABS = [
@@ -25,26 +24,40 @@ const TABS = [
     icon: Package,
     match: (path: string) =>
       path === "/stock" ||
-      path.startsWith("/stock/ajustement") ||
-      path.startsWith("/stock/sortie"),
+      path.startsWith("/stock/") ||
+      path.startsWith("/scan") ||
+      path.startsWith("/articles") ||
+      path.startsWith("/mouvements") ||
+      path.startsWith("/transferts") ||
+      path.startsWith("/inventaires") ||
+      path.startsWith("/equipements"),
   },
   {
-    href: "/stock/reception",
-    label: "Entrée",
-    icon: ArrowDownToLine,
-    match: (path: string) => path.startsWith("/stock/reception"),
+    href: "/interventions",
+    label: "Interventions",
+    icon: ClipboardList,
+    match: (path: string) => path.startsWith("/interventions"),
   },
   {
-    href: "/scan",
-    label: "Scan",
-    icon: ScanLine,
-    match: (path: string) => path.startsWith("/scan"),
+    href: "/documents",
+    label: "Documents",
+    icon: FileText,
+    match: (path: string) => path.startsWith("/documents"),
+  },
+  {
+    href: "/profil",
+    label: "Profil",
+    icon: UserRound,
+    match: (path: string) =>
+      path.startsWith("/profil") ||
+      path.startsWith("/parametres") ||
+      path.startsWith("/utilisateurs") ||
+      path.startsWith("/notifications"),
   },
 ] as const;
 
 export function MobileBottomNav() {
   const pathname = usePathname();
-  const { setOpenMobile } = useSidebar();
 
   return (
     <nav
@@ -61,29 +74,21 @@ export function MobileBottomNav() {
               <Link
                 href={tab.href}
                 className={cn(
-                  "flex h-full flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-medium",
+                  "flex h-full flex-col items-center justify-center gap-0.5 px-0.5 text-[10px] font-medium touch-manipulation",
                   active
                     ? "text-primary"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                <Icon className={cn("size-5", active && "stroke-[2.25px]")} />
-                <span className="truncate">{tab.label}</span>
+                <Icon
+                  className={cn("size-5", active && "stroke-[2.25px]")}
+                  aria-hidden
+                />
+                <span className="max-w-full truncate">{tab.label}</span>
               </Link>
             </li>
           );
         })}
-        <li className="min-w-0">
-          <button
-            type="button"
-            className="flex h-full w-full flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-medium text-muted-foreground hover:text-foreground"
-            onClick={() => setOpenMobile(true)}
-            aria-label="Plus de menus"
-          >
-            <Menu className="size-5" />
-            <span>Plus</span>
-          </button>
-        </li>
       </ul>
     </nav>
   );

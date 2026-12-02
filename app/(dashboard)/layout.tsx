@@ -26,7 +26,7 @@ export default async function DashboardLayout({
       <AppSidebar user={user} />
       <SidebarInset className="min-w-0 overflow-x-hidden">
         <AppHeader user={user} />
-        <div className="mx-auto w-full min-w-0 max-w-[1600px] flex-1 px-3 py-4 pb-24 sm:px-4 md:p-6 md:pb-6">
+        <div className="mx-auto w-full min-w-0 max-w-[1600px] flex-1 px-3 py-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:px-4 md:p-6 md:pb-6">
           {children}
         </div>
         <MobileBottomNav />

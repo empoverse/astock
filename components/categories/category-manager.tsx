@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
 import { categorySchema, subcategorySchema } from "@/lib/validations";
 import {
   deleteEntity,
@@ -32,18 +32,18 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 type CategoryValues = z.infer<typeof categorySchema>;
 type SubcategoryValues = z.infer<typeof subcategorySchema>;
@@ -67,6 +67,9 @@ export function CategoryManager({
     name: string;
   } | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [expanded, setExpanded] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(categories.map((c) => [c.id, true])),
+  );
 
   const categoryForm = useForm<CategoryValues>({
     resolver: zodResolver(categorySchema) as Resolver<CategoryValues>,
@@ -171,6 +174,7 @@ export function CategoryManager({
       );
       setSubOpen(false);
       setEditingSubId(null);
+      setExpanded((prev) => ({ ...prev, [values.category_id]: true }));
       router.refresh();
     } catch (error) {
       notifyError(
@@ -208,308 +212,367 @@ export function CategoryManager({
     }
   }
 
-  const flatSubs = categories.flatMap((c) =>
-    c.subcategories.map((s) => ({ ...s, categoryName: c.name })),
-  );
+  function toggleExpanded(id: string) {
+    setExpanded((prev) => ({ ...prev, [id]: !prev[id] }));
+  }
 
   return (
-    <div className="space-y-8">
-      <section className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold tracking-tight">Catégories</h3>
-          <Dialog
-            open={categoryOpen}
-            onOpenChange={(open) => {
-              setCategoryOpen(open);
-              if (!open) loadCategory();
-            }}
-          >
-            <DialogTrigger asChild>
-              <Button
-                onClick={() => {
-                  loadCategory();
-                  setCategoryOpen(true);
-                }}
-              >
-                <Plus className="size-4" />
-                Nouvelle catégorie
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>
-                  {editingCategoryId
-                    ? "Modifier la catégorie"
-                    : "Ajouter une catégorie"}
-                </DialogTitle>
-                <DialogDescription>
-                  Code unique + nom affiché dans le catalogue.
-                </DialogDescription>
-              </DialogHeader>
-              <form
-                className="space-y-4"
-                onSubmit={categoryForm.handleSubmit(submitCategory)}
-              >
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="cat-code">Code</Label>
-                    <Input id="cat-code" {...categoryForm.register("code")} />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="cat-order">Ordre</Label>
-                    <Input
-                      id="cat-order"
-                      type="number"
-                      {...categoryForm.register("sort_order")}
-                    />
-                  </div>
-                </div>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">
+          {categories.length} catégorie
+          {categories.length > 1 ? "s" : ""} ·{" "}
+          {categories.reduce((n, c) => n + c.subcategories.length, 0)}{" "}
+          sous-catégorie
+          {categories.reduce((n, c) => n + c.subcategories.length, 0) > 1
+            ? "s"
+            : ""}
+        </p>
+        <Dialog
+          open={categoryOpen}
+          onOpenChange={(open) => {
+            setCategoryOpen(open);
+            if (!open) loadCategory();
+          }}
+        >
+          <DialogTrigger asChild>
+            <Button
+              className="h-11 w-full sm:h-8 sm:w-auto"
+              onClick={() => {
+                loadCategory();
+                setCategoryOpen(true);
+              }}
+            >
+              <Plus className="size-4" />
+              Nouvelle catégorie
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>
+                {editingCategoryId
+                  ? "Modifier la catégorie"
+                  : "Ajouter une catégorie"}
+              </DialogTitle>
+              <DialogDescription>
+                Code unique + nom affiché dans le catalogue.
+              </DialogDescription>
+            </DialogHeader>
+            <form
+              className="space-y-4"
+              onSubmit={categoryForm.handleSubmit(submitCategory)}
+            >
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="cat-name">Nom</Label>
-                  <Input id="cat-name" {...categoryForm.register("name")} />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="cat-desc">Description</Label>
+                  <Label htmlFor="cat-code">Code</Label>
                   <Input
-                    id="cat-desc"
-                    {...categoryForm.register("description")}
+                    id="cat-code"
+                    autoComplete="off"
+                    enterKeyHint="next"
+                    {...categoryForm.register("code")}
                   />
                 </div>
-                <Button type="submit">
+                <div className="space-y-2">
+                  <Label htmlFor="cat-order">Ordre</Label>
+                  <Input
+                    id="cat-order"
+                    type="number"
+                    inputMode="numeric"
+                    {...categoryForm.register("sort_order")}
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="cat-name">Nom</Label>
+                <Input
+                  id="cat-name"
+                  autoComplete="off"
+                  enterKeyHint="next"
+                  {...categoryForm.register("name")}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="cat-desc">Description</Label>
+                <Input
+                  id="cat-desc"
+                  autoComplete="off"
+                  enterKeyHint="done"
+                  {...categoryForm.register("description")}
+                />
+              </div>
+              <DialogFooter className="mx-0 mb-0 rounded-none border-0 bg-transparent p-0">
+                <Button type="submit" className="h-11 w-full sm:h-8 sm:w-auto">
                   {editingCategoryId ? "Enregistrer" : "Créer"}
                 </Button>
-              </form>
-            </DialogContent>
-          </Dialog>
-        </div>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
+      </div>
 
-        <div className="rounded-xl border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Code</TableHead>
-                <TableHead>Nom</TableHead>
-                <TableHead>Sous-cat.</TableHead>
-                <TableHead>Statut</TableHead>
-                <TableHead className="w-[180px] text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {categories.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-muted-foreground">
-                    Aucune catégorie. Créez-en une pour commencer.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                categories.map((category) => (
-                  <TableRow key={category.id}>
-                    <TableCell className="font-medium">{category.code}</TableCell>
-                    <TableCell>
-                      <div>
-                        <p>{category.name}</p>
-                        {category.description ? (
-                          <p className="text-xs text-muted-foreground">
-                            {category.description}
-                          </p>
-                        ) : null}
-                      </div>
-                    </TableCell>
-                    <TableCell>{category.subcategories.length}</TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={category.is_active ? "default" : "secondary"}
-                      >
-                        {category.is_active ? "Actif" : "Inactif"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex justify-end gap-1">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => {
-                            loadCategory(category);
-                            setCategoryOpen(true);
-                          }}
-                        >
-                          <Pencil className="size-3.5" />
-                          Modifier
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="destructive"
-                          onClick={() =>
-                            setDeleteTarget({
-                              table: "categories",
-                              id: category.id,
-                              name: category.name,
-                            })
+      <Dialog
+        open={subOpen}
+        onOpenChange={(open) => {
+          setSubOpen(open);
+          if (!open) setEditingSubId(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {editingSubId
+                ? "Modifier la sous-catégorie"
+                : "Ajouter une sous-catégorie"}
+            </DialogTitle>
+            <DialogDescription>
+              Rattachez-la à une catégorie parente.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            className="space-y-4"
+            onSubmit={subForm.handleSubmit(submitSubcategory)}
+          >
+            <div className="space-y-2">
+              <Label htmlFor="sub-cat">Catégorie</Label>
+              <Select
+                value={subForm.watch("category_id")}
+                onValueChange={(value) =>
+                  subForm.setValue("category_id", value, {
+                    shouldValidate: true,
+                  })
+                }
+              >
+                <SelectTrigger id="sub-cat" className="w-full">
+                  <SelectValue placeholder="Choisir une catégorie" />
+                </SelectTrigger>
+                <SelectContent position="popper">
+                  {categories.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="sub-code">Code</Label>
+                <Input
+                  id="sub-code"
+                  autoComplete="off"
+                  enterKeyHint="next"
+                  {...subForm.register("code")}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="sub-order">Ordre</Label>
+                <Input
+                  id="sub-order"
+                  type="number"
+                  inputMode="numeric"
+                  {...subForm.register("sort_order")}
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="sub-name">Nom</Label>
+              <Input
+                id="sub-name"
+                autoComplete="off"
+                enterKeyHint="done"
+                {...subForm.register("name")}
+              />
+            </div>
+            <DialogFooter className="mx-0 mb-0 rounded-none border-0 bg-transparent p-0">
+              <Button type="submit" className="h-11 w-full sm:h-8 sm:w-auto">
+                {editingSubId ? "Enregistrer" : "Créer"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {categories.length === 0 ? (
+        <div className="rounded-xl border border-dashed px-4 py-10 text-center text-sm text-muted-foreground">
+          Aucune catégorie. Créez-en une pour commencer.
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {categories.map((category) => {
+            const isOpen = expanded[category.id] ?? true;
+            const subCount = category.subcategories.length;
+
+            return (
+              <section
+                key={category.id}
+                className="overflow-hidden rounded-xl border bg-card"
+              >
+                <div className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:p-4">
+                  <button
+                    type="button"
+                    className="flex min-w-0 flex-1 items-start gap-2 text-left"
+                    onClick={() => toggleExpanded(category.id)}
+                    aria-expanded={isOpen}
+                  >
+                    <ChevronRight
+                      className={`mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform ${
+                        isOpen ? "rotate-90" : ""
+                      }`}
+                    />
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs font-medium">
+                          {category.code}
+                        </span>
+                        <span className="truncate font-medium">
+                          {category.name}
+                        </span>
+                        <Badge
+                          variant={
+                            category.is_active ? "default" : "secondary"
                           }
                         >
-                          <Trash2 className="size-3.5" />
-                          Supprimer
-                        </Button>
+                          {category.is_active ? "Actif" : "Inactif"}
+                        </Badge>
                       </div>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </div>
-      </section>
+                      <p className="text-xs text-muted-foreground">
+                        {subCount} sous-catégorie
+                        {subCount > 1 ? "s" : ""}
+                        {category.description
+                          ? ` · ${category.description}`
+                          : ""}
+                      </p>
+                    </div>
+                  </button>
 
-      <section className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold tracking-tight">
-            Sous-catégories
-          </h3>
-          <Dialog
-            open={subOpen}
-            onOpenChange={(open) => {
-              setSubOpen(open);
-              if (!open) setEditingSubId(null);
-            }}
-          >
-            <DialogTrigger asChild>
-              <Button
-                variant="outline"
-                disabled={categories.length === 0}
-                onClick={() => {
-                  loadSubcategory();
-                  setSubOpen(true);
-                }}
-              >
-                <Plus className="size-4" />
-                Nouvelle sous-catégorie
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>
-                  {editingSubId
-                    ? "Modifier la sous-catégorie"
-                    : "Ajouter une sous-catégorie"}
-                </DialogTitle>
-                <DialogDescription>
-                  Rattachez-la à une catégorie parente.
-                </DialogDescription>
-              </DialogHeader>
-              <form
-                className="space-y-4"
-                onSubmit={subForm.handleSubmit(submitSubcategory)}
-              >
-                <div className="space-y-2">
-                  <Label htmlFor="sub-cat">Catégorie</Label>
-                  <select
-                    id="sub-cat"
-                    className="border-input bg-background h-9 w-full rounded-md border px-3 text-sm"
-                    value={subForm.watch("category_id")}
-                    onChange={(e) =>
-                      subForm.setValue("category_id", e.target.value)
-                    }
-                  >
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="sub-code">Code</Label>
-                    <Input id="sub-code" {...subForm.register("code")} />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="sub-order">Ordre</Label>
-                    <Input
-                      id="sub-order"
-                      type="number"
-                      {...subForm.register("sort_order")}
-                    />
+                  <div className="grid grid-cols-3 gap-2 sm:flex sm:shrink-0 sm:flex-wrap sm:justify-end">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-11 touch-manipulation sm:h-8"
+                      onClick={() => {
+                        loadSubcategory(undefined, category.id);
+                        setSubOpen(true);
+                      }}
+                    >
+                      <Plus className="size-3.5" />
+                      <span className="truncate">Sous-cat.</span>
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-11 touch-manipulation sm:h-8"
+                      onClick={() => {
+                        loadCategory(category);
+                        setCategoryOpen(true);
+                      }}
+                    >
+                      <Pencil className="size-3.5" />
+                      <span className="sr-only sm:not-sr-only">Modifier</span>
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      className="h-11 touch-manipulation sm:h-8"
+                      onClick={() =>
+                        setDeleteTarget({
+                          table: "categories",
+                          id: category.id,
+                          name: category.name,
+                        })
+                      }
+                    >
+                      <Trash2 className="size-3.5" />
+                      <span className="sr-only sm:not-sr-only">Supprimer</span>
+                    </Button>
                   </div>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="sub-name">Nom</Label>
-                  <Input id="sub-name" {...subForm.register("name")} />
-                </div>
-                <Button type="submit">
-                  {editingSubId ? "Enregistrer" : "Créer"}
-                </Button>
-              </form>
-            </DialogContent>
-          </Dialog>
-        </div>
 
-        <div className="rounded-xl border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Code</TableHead>
-                <TableHead>Nom</TableHead>
-                <TableHead>Catégorie</TableHead>
-                <TableHead>Statut</TableHead>
-                <TableHead className="w-[180px] text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {flatSubs.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-muted-foreground">
-                    Aucune sous-catégorie pour le moment.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                flatSubs.map((sub) => (
-                  <TableRow key={sub.id}>
-                    <TableCell className="font-medium">{sub.code}</TableCell>
-                    <TableCell>{sub.name}</TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {sub.categoryName}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={sub.is_active ? "default" : "secondary"}>
-                        {sub.is_active ? "Actif" : "Inactif"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex justify-end gap-1">
-                        <Button
-                          size="sm"
-                          variant="outline"
+                {isOpen ? (
+                  <div className="border-t bg-muted/20">
+                    {subCount === 0 ? (
+                      <div className="px-4 py-4 text-sm text-muted-foreground sm:pl-11">
+                        Aucune sous-catégorie.{" "}
+                        <button
+                          type="button"
+                          className="font-medium text-foreground underline-offset-4 hover:underline"
                           onClick={() => {
-                            loadSubcategory(sub);
+                            loadSubcategory(undefined, category.id);
                             setSubOpen(true);
                           }}
                         >
-                          <Pencil className="size-3.5" />
-                          Modifier
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="destructive"
-                          onClick={() =>
-                            setDeleteTarget({
-                              table: "subcategories",
-                              id: sub.id,
-                              name: sub.name,
-                            })
-                          }
-                        >
-                          <Trash2 className="size-3.5" />
-                          Supprimer
-                        </Button>
+                          En ajouter une
+                        </button>
                       </div>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+                    ) : (
+                      <ul className="divide-y">
+                        {category.subcategories.map((sub) => (
+                          <li
+                            key={sub.id}
+                            className="flex flex-col gap-3 px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-4 sm:pl-11"
+                          >
+                            <div className="min-w-0 space-y-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="rounded-md bg-background px-1.5 py-0.5 font-mono text-xs font-medium ring-1 ring-border">
+                                  {sub.code}
+                                </span>
+                                <span className="truncate text-sm font-medium">
+                                  {sub.name}
+                                </span>
+                                <Badge
+                                  variant={
+                                    sub.is_active ? "default" : "secondary"
+                                  }
+                                >
+                                  {sub.is_active ? "Actif" : "Inactif"}
+                                </Badge>
+                              </div>
+                              {sub.description ? (
+                                <p className="text-xs text-muted-foreground">
+                                  {sub.description}
+                                </p>
+                              ) : null}
+                            </div>
+                            <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-11 touch-manipulation sm:h-8"
+                                onClick={() => {
+                                  loadSubcategory(sub);
+                                  setSubOpen(true);
+                                }}
+                              >
+                                <Pencil className="size-3.5" />
+                                Modifier
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="destructive"
+                                className="h-11 touch-manipulation sm:h-8"
+                                onClick={() =>
+                                  setDeleteTarget({
+                                    table: "subcategories",
+                                    id: sub.id,
+                                    name: sub.name,
+                                  })
+                                }
+                              >
+                                <Trash2 className="size-3.5" />
+                                Supprimer
+                              </Button>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                ) : null}
+              </section>
+            );
+          })}
         </div>
-      </section>
+      )}
 
       <AlertDialog
         open={!!deleteTarget}

@@ -146,6 +146,11 @@
     @apply min-h-11 min-w-11;
   }
 
+  /* Native <select> used in filter bars — match Input/Select touch sizing */
+  .native-select {
+    @apply border-input bg-background h-11 w-full rounded-lg border px-3 text-base shadow-none outline-none transition-colors touch-manipulation focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:h-8 md:text-sm;
+  }
+
   /* Sticky form CTA above mobile bottom nav + home indicator */
   .mobile-sticky-actions {
     @apply sticky bottom-0 z-30 -mx-3 border-t bg-background/95 px-3 py-3 backdrop-blur md:static md:z-auto md:mx-0 md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none;

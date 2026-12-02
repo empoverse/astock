@@ -1,18 +1,28 @@
+import Image from "next/image";
 import Link from "next/link";
 import { APP_NAME, ORG_SHORT } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
-export function AppLogoMark({ className }: { className?: string }) {
+export function AppLogoMark({
+  className,
+  size = 32,
+}: {
+  className?: string;
+  size?: number;
+}) {
   return (
-    <span
+    <Image
+      src="/brand/srm-pilot.png"
+      alt=""
+      width={size}
+      height={size}
       className={cn(
-        "flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-[10px] font-bold tracking-wide text-sidebar-primary-foreground",
+        "size-8 shrink-0 rounded-lg bg-black object-contain",
         className,
       )}
+      priority
       aria-hidden
-    >
-      SRM
-    </span>
+    />
   );
 }
 
@@ -45,7 +55,7 @@ export function AppLogo({
           </span>
         ) : null}
         <span className="truncate text-sm font-semibold leading-tight text-sidebar-foreground">
-          Stock
+          Pilot
         </span>
       </span>
     </Link>

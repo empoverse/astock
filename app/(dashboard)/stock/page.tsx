@@ -1,5 +1,12 @@
 import Link from "next/link";
-import { ArrowDownToLine, ArrowUpFromLine, ScanLine } from "lucide-react";
+import {
+  ArrowDownToLine,
+  ArrowLeftRight,
+  ArrowUpFromLine,
+  ClipboardList,
+  ScanLine,
+  SlidersHorizontal,
+} from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -48,7 +55,7 @@ export default async function StockPage({
   let query = supabase
     .from("stock_balances")
     .select(
-      "id, quantity, reserved_quantity, condition, warehouse_id, article_id, articles(ref, designation, unit), warehouses(code, name)",
+      "id, quantity, reserved_quantity, condition, warehouse_id, article_id, articles(ref, designation, unit, barcode), warehouses(code, name)",
     )
     .order("updated_at", { ascending: false });
 
@@ -70,12 +77,6 @@ export default async function StockPage({
       description="Soldes par dépôt. Enregistrez une entrée (réception) ou une sortie, ou ajustez un solde."
       actions={
         <>
-          <Button variant="outline" asChild>
-            <Link href="/scan">
-              <ScanLine />
-              Scanner
-            </Link>
-          </Button>
           <Button asChild>
             <Link href="/stock/reception">
               <ArrowDownToLine />
@@ -88,8 +89,29 @@ export default async function StockPage({
               Sortie
             </Link>
           </Button>
+          <Button variant="outline" asChild>
+            <Link href="/transferts/nouveau">
+              <ArrowLeftRight />
+              Transfert
+            </Link>
+          </Button>
+          <Button variant="outline" asChild>
+            <Link href="/stock/ajustement">
+              <SlidersHorizontal />
+              Ajustement
+            </Link>
+          </Button>
+          <Button variant="outline" asChild>
+            <Link href="/inventaires">
+              <ClipboardList />
+              Inventaire
+            </Link>
+          </Button>
           <Button variant="secondary" asChild>
-            <Link href="/stock/ajustement">Ajustement</Link>
+            <Link href="/scan">
+              <ScanLine />
+              Scanner
+            </Link>
           </Button>
         </>
       }
@@ -134,9 +156,12 @@ export default async function StockPage({
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="font-semibold">{article?.ref}</p>
+                    <p className="font-semibold">{article?.designation}</p>
                     <p className="text-sm text-muted-foreground">
-                      {article?.designation}
+                      {article?.ref}
+                      {(article as { barcode?: string | null } | null)?.barcode
+                        ? ` · ${(article as { barcode?: string | null }).barcode}`
+                        : ""}
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {warehouse?.code} — {warehouse?.name}

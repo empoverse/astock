@@ -60,7 +60,7 @@ export function StartInventoryDialog({
               id="warehouse_id"
               name="warehouse_id"
               required
-              className="flex h-9 w-full rounded-md border bg-transparent px-3 text-sm"
+              className="native-select"
             >
               <option value="">Sélectionner…</option>
               {warehouses.map((w) => (

@@ -8,10 +8,11 @@ import type {
   WarehouseType,
 } from "@/types/database";
 
-export const APP_NAME = "SRM-TTA Stock";
+export const APP_NAME = "SRM Pilot";
 export const ORG_NAME =
   "Société Régionale Multiservices – Tanger-Tétouan-Al Hoceïma";
 export const ORG_SHORT = "SRM-TTA";
+export const APP_TAGLINE = "Gestion du stock & opérations terrain";
 
 export const ROLE_LABELS: Record<AppRole, string> = {
   ADMIN: "Administrateur",

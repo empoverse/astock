@@ -7,7 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { createClient } from "@/lib/supabase/client";
 import { loginSchema } from "@/lib/validations";
 import { notifyError, notifySuccess } from "@/lib/notify";
-import { APP_NAME, ORG_NAME } from "@/lib/constants";
+import { APP_NAME, APP_TAGLINE, ORG_NAME } from "@/lib/constants";
 import { AppLogoMark } from "@/components/layout/app-logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -85,13 +85,16 @@ function ConnexionForm() {
   return (
     <Card className="relative z-10 w-full max-w-md border-slate-200/80 shadow-xl shadow-slate-900/5">
       <CardHeader className="space-y-3 text-center">
-        <AppLogoMark className="mx-auto size-12 rounded-xl bg-slate-900 text-sm text-white" />
+        <AppLogoMark
+          size={56}
+          className="mx-auto size-14 rounded-xl bg-black shadow-sm ring-1 ring-black/10"
+        />
         <div>
           <CardTitle className="text-xl">{APP_NAME}</CardTitle>
           <CardDescription className="mt-2 text-pretty">
             {ORG_NAME}
             <br />
-            Gestion du stock électrique
+            {APP_TAGLINE}
           </CardDescription>
         </div>
       </CardHeader>

@@ -6,6 +6,7 @@ export type ArticleOption = {
   designation: string;
   unit: string;
   tracking_mode: TrackingMode;
+  barcode: string | null;
 };
 
 export type WarehouseOption = {

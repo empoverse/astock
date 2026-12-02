@@ -11,7 +11,7 @@ export async function getCatalogOptions() {
         .order("name"),
       supabase
         .from("articles")
-        .select("id, ref, designation, unit, tracking_mode")
+        .select("id, ref, designation, unit, tracking_mode, barcode")
         .eq("is_active", true)
         .order("ref"),
       supabase

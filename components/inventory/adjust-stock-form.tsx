@@ -6,6 +6,7 @@ import { notifyError, notifySuccess } from "@/lib/notify";
 import { adjustStockAction } from "@/lib/actions/inventory";
 import { CONDITION_LABELS } from "@/lib/constants";
 import type { EquipmentCondition } from "@/types/database";
+import { ArticleBarcodeScan } from "@/components/barcode/article-barcode-scan";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -102,9 +103,16 @@ export function AdjustStockForm({
             </Select>
           </div>
           <div className="space-y-2">
-            <Label>Article</Label>
+            <div className="flex items-center justify-between gap-2">
+              <Label>Article</Label>
+              <ArticleBarcodeScan
+                articles={articles}
+                label="Scanner"
+                onArticle={(article) => setArticleId(article.id)}
+              />
+            </div>
             <Select value={articleId || undefined} onValueChange={setArticleId}>
-              <SelectTrigger className="h-11 md:h-9">
+              <SelectTrigger>
                 <SelectValue placeholder="Article" />
               </SelectTrigger>
               <SelectContent>

@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { BrowserMultiFormatReader } from "@zxing/browser";
+import { Camera, Search } from "lucide-react";
 import { notifyError } from "@/lib/notify";
 import { createClient } from "@/lib/supabase/client";
+import { CameraBarcodeDialog } from "@/components/barcode/camera-barcode-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,22 +24,15 @@ type ScanResult =
       id: string;
       serial_number: string;
       barcode: string | null;
+      articleId?: string;
       article?: string;
     };
 
 export function BarcodeScanner() {
-  const videoRef = useRef<HTMLVideoElement>(null);
   const [manual, setManual] = useState("");
-  const [scanning, setScanning] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
   const [result, setResult] = useState<ScanResult | null>(null);
   const [busy, setBusy] = useState(false);
-  const readerRef = useRef<BrowserMultiFormatReader | null>(null);
-
-  useEffect(() => {
-    return () => {
-      stopCamera();
-    };
-  }, []);
 
   async function lookup(code: string) {
     const value = code.trim();
@@ -55,7 +49,7 @@ export function BarcodeScanner() {
           .maybeSingle(),
         supabase
           .from("equipment_units")
-          .select("id, serial_number, barcode, articles(designation)")
+          .select("id, serial_number, barcode, article_id, articles(designation)")
           .or(`barcode.eq.${value},serial_number.eq.${value}`)
           .maybeSingle(),
       ]);
@@ -69,6 +63,7 @@ export function BarcodeScanner() {
           id: equipment.id,
           serial_number: equipment.serial_number,
           barcode: equipment.barcode,
+          articleId: equipment.article_id ?? undefined,
           article: articleRel?.designation,
         });
       } else if (article) {
@@ -80,60 +75,57 @@ export function BarcodeScanner() {
           barcode: article.barcode,
         });
       } else {
-        notifyError(new Error("Aucun article ou équipement trouvé."), "Introuvable", "Vérifiez le code ou créez l'article dans le catalogue.");
+        // Fallback: match by article ref
+        const { data: byRef } = await supabase
+          .from("articles")
+          .select("id, ref, designation, barcode")
+          .ilike("ref", value)
+          .maybeSingle();
+        if (byRef) {
+          setResult({
+            kind: "article",
+            id: byRef.id,
+            ref: byRef.ref,
+            designation: byRef.designation,
+            barcode: byRef.barcode,
+          });
+        } else {
+          notifyError(
+            new Error("Aucun article ou équipement trouvé."),
+            "Introuvable",
+            "Vérifiez le code ou créez l'article dans le catalogue.",
+          );
+        }
       }
     } catch (err) {
-      notifyError(err, "Erreur de recherche", "Réessayez ou saisissez le code manuellement.");
+      notifyError(
+        err,
+        "Erreur de recherche",
+        "Réessayez ou saisissez le code manuellement.",
+      );
     } finally {
       setBusy(false);
     }
   }
 
-  async function startCamera() {
-    try {
-      const reader = new BrowserMultiFormatReader();
-      readerRef.current = reader;
-      setScanning(true);
-      await reader.decodeFromVideoDevice(
-        undefined,
-        videoRef.current!,
-        (res, err) => {
-          if (res) {
-            const text = res.getText();
-            stopCamera();
-            void lookup(text);
-          }
-          if (err && !(err.name === "NotFoundException")) {
-            // ignore continuous not-found while scanning
-          }
-        },
-      );
-    } catch {
-      notifyError(new Error("Impossible d'accéder à la caméra."), "Caméra indisponible", "Autorisez la caméra ou utilisez la saisie manuelle.");
-      setScanning(false);
-    }
-  }
-
-  function stopCamera() {
-    const stream = videoRef.current?.srcObject as MediaStream | null;
-    stream?.getTracks().forEach((t) => t.stop());
-    if (videoRef.current) videoRef.current.srcObject = null;
-    readerRef.current = null;
-    setScanning(false);
-  }
+  const articleIdForMovement =
+    result?.kind === "article"
+      ? result.id
+      : result?.kind === "equipment"
+        ? result.articleId
+        : undefined;
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <Card className="order-1 lg:order-2">
         <CardHeader>
-          <CardTitle className="text-base">Saisie manuelle</CardTitle>
+          <CardTitle className="text-base">Saisie / résultat</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="barcode">Code-barres / n° de série</Label>
             <Input
               id="barcode"
-              className="h-11 md:h-9"
               value={manual}
               onChange={(e) => setManual(e.target.value)}
               onKeyDown={(e) => {
@@ -142,40 +134,93 @@ export function BarcodeScanner() {
               placeholder="Scanner ou coller un code…"
               autoComplete="off"
               inputMode="text"
+              enterKeyHint="search"
             />
           </div>
-          <Button
-            className="h-11 w-full md:h-9 md:w-auto"
-            disabled={busy}
-            onClick={() => void lookup(manual)}
-          >
-            {busy ? "Recherche…" : "Rechercher"}
-          </Button>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button
+              className="w-full sm:w-auto"
+              disabled={busy}
+              onClick={() => void lookup(manual)}
+            >
+              <Search className="size-4" />
+              {busy ? "Recherche…" : "Rechercher"}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              className="w-full sm:w-auto"
+              onClick={() => setCameraOpen(true)}
+            >
+              <Camera className="size-4" />
+              Caméra
+            </Button>
+          </div>
 
           {result ? (
-            <div className="rounded-xl border p-4 text-sm">
+            <div className="space-y-3 rounded-xl border p-4 text-sm">
               {result.kind === "article" ? (
                 <>
-                  <p className="font-medium">Article trouvé</p>
-                  <p className="text-muted-foreground">
-                    {result.ref} — {result.designation}
-                  </p>
-                  <Button asChild className="mt-3" size="sm">
-                    <Link href={`/articles/${result.id}`}>Ouvrir l&apos;article</Link>
-                  </Button>
+                  <div>
+                    <p className="font-medium">Article trouvé</p>
+                    <p className="text-muted-foreground">
+                      {result.ref} — {result.designation}
+                    </p>
+                  </div>
+                  <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                    <Button asChild size="sm">
+                      <Link href={`/articles/${result.id}`}>
+                        Ouvrir l&apos;article
+                      </Link>
+                    </Button>
+                    <Button asChild size="sm" variant="outline">
+                      <Link
+                        href={`/stock/reception?article_id=${result.id}`}
+                      >
+                        Entrée stock
+                      </Link>
+                    </Button>
+                    <Button asChild size="sm" variant="outline">
+                      <Link href={`/stock/sortie?article_id=${result.id}`}>
+                        Sortie stock
+                      </Link>
+                    </Button>
+                  </div>
                 </>
               ) : (
                 <>
-                  <p className="font-medium">Équipement trouvé</p>
-                  <p className="text-muted-foreground">
-                    {result.serial_number}
-                    {result.article ? ` · ${result.article}` : ""}
-                  </p>
-                  <Button asChild className="mt-3" size="sm">
-                    <Link href={`/equipements/${result.id}`}>
-                      Ouvrir l&apos;équipement
-                    </Link>
-                  </Button>
+                  <div>
+                    <p className="font-medium">Équipement trouvé</p>
+                    <p className="text-muted-foreground">
+                      {result.serial_number}
+                      {result.article ? ` · ${result.article}` : ""}
+                    </p>
+                  </div>
+                  <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                    <Button asChild size="sm">
+                      <Link href={`/equipements/${result.id}`}>
+                        Ouvrir l&apos;équipement
+                      </Link>
+                    </Button>
+                    {articleIdForMovement ? (
+                      <>
+                        <Button asChild size="sm" variant="outline">
+                          <Link
+                            href={`/stock/reception?article_id=${articleIdForMovement}`}
+                          >
+                            Entrée stock
+                          </Link>
+                        </Button>
+                        <Button asChild size="sm" variant="outline">
+                          <Link
+                            href={`/stock/sortie?article_id=${articleIdForMovement}`}
+                          >
+                            Sortie stock
+                          </Link>
+                        </Button>
+                      </>
+                    ) : null}
+                  </div>
                 </>
               )}
             </div>
@@ -185,29 +230,28 @@ export function BarcodeScanner() {
 
       <Card className="order-2 lg:order-1">
         <CardHeader>
-          <CardTitle className="text-base">Caméra</CardTitle>
+          <CardTitle className="text-base">Scan caméra</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          <div className="aspect-video overflow-hidden rounded-xl border bg-black/90">
-            <video ref={videoRef} className="h-full w-full object-cover" muted playsInline />
-          </div>
-          <div className="flex gap-2">
-            {!scanning ? (
-              <Button className="h-11 w-full md:h-9 md:w-auto" onClick={startCamera}>
-                Démarrer le scan
-              </Button>
-            ) : (
-              <Button
-                variant="outline"
-                className="h-11 w-full md:h-9 md:w-auto"
-                onClick={stopCamera}
-              >
-                Arrêter
-              </Button>
-            )}
-          </div>
+          <p className="text-sm text-muted-foreground">
+            Utilisez la caméra du téléphone pour lire un code-barres article ou
+            un n° de série équipement, puis lancez une entrée / sortie.
+          </p>
+          <Button className="w-full" onClick={() => setCameraOpen(true)}>
+            <Camera className="size-4" />
+            Ouvrir le scanner
+          </Button>
         </CardContent>
       </Card>
+
+      <CameraBarcodeDialog
+        open={cameraOpen}
+        onOpenChange={setCameraOpen}
+        onDetected={async (code) => {
+          setManual(code);
+          await lookup(code);
+        }}
+      />
     </div>
   );
 }

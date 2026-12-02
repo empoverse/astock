@@ -3,10 +3,12 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { notifyError, notifySuccess } from "@/lib/notify";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, ScanBarcode, Trash2 } from "lucide-react";
 import { receivePurchaseAction } from "@/lib/actions/inventory";
 import { CONDITION_LABELS, TRACKING_MODE_LABELS } from "@/lib/constants";
 import type { EquipmentCondition } from "@/types/database";
+import { ArticleBarcodeScan } from "@/components/barcode/article-barcode-scan";
+import { CameraBarcodeDialog } from "@/components/barcode/camera-barcode-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -20,7 +22,10 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { FormStickyActions } from "@/components/inventory/form-sticky-actions";
+import { clearFormDraft, useFormDraft } from "@/hooks/use-form-draft";
 import type { ArticleOption, SupplierOption, WarehouseOption } from "./types";
+
+const DRAFT_KEY = "astock:draft:receive-purchase";
 
 type LineState = {
   key: string;
@@ -30,9 +35,9 @@ type LineState = {
   serial_numbers: string;
 };
 
-function newLine(): LineState {
+function newLine(key = crypto.randomUUID()): LineState {
   return {
-    key: crypto.randomUUID(),
+    key,
     article_id: "",
     condition: "NEW",
     quantity: "1",
@@ -63,11 +68,12 @@ export function ReceivePurchaseForm({
   );
   const [supplierId, setSupplierId] = useState<string>("none");
   const [notes, setNotes] = useState("");
+  // Stable key on first paint so SSR and client HTML match (no randomUUID during hydrate).
   const [lines, setLines] = useState<LineState[]>(() => {
     if (defaults?.articleId) {
       return [
         {
-          key: crypto.randomUUID(),
+          key: "line-0",
           article_id: defaults.articleId,
           condition: defaults.condition ?? "NEW",
           quantity: "1",
@@ -75,9 +81,32 @@ export function ReceivePurchaseForm({
         },
       ];
     }
-    return [newLine()];
+    return [newLine("line-0")];
   });
   const [loading, setLoading] = useState(false);
+  const [serialScanLineKey, setSerialScanLineKey] = useState<string | null>(
+    null,
+  );
+
+  const draftPayload = {
+    warehouseId,
+    supplierId,
+    notes,
+    lines,
+  };
+  useFormDraft(
+    DRAFT_KEY,
+    draftPayload,
+    (draft) => {
+      if (defaults?.articleId) return;
+      if (draft.warehouseId) setWarehouseId(draft.warehouseId);
+      if (draft.supplierId) setSupplierId(draft.supplierId);
+      if (typeof draft.notes === "string") setNotes(draft.notes);
+      if (Array.isArray(draft.lines) && draft.lines.length > 0) {
+        setLines(draft.lines);
+      }
+    },
+  );
 
   const articleMap = useMemo(
     () => new Map(articles.map((a) => [a.id, a])),
@@ -88,6 +117,27 @@ export function ReceivePurchaseForm({
     setLines((prev) =>
       prev.map((line) => (line.key === key ? { ...line, ...patch } : line)),
     );
+  }
+
+  function applyScannedArticle(article: ArticleOption) {
+    setLines((prev) => {
+      const empty = prev.find((line) => !line.article_id);
+      if (empty) {
+        return prev.map((line) =>
+          line.key === empty.key
+            ? { ...line, article_id: article.id }
+            : line,
+        );
+      }
+      return [
+        ...prev,
+        {
+          ...newLine(),
+          article_id: article.id,
+        },
+      ];
+    });
+    return true;
   }
 
   async function onSubmit(e: React.FormEvent) {
@@ -146,6 +196,7 @@ export function ReceivePurchaseForm({
         notes: notes.trim() || null,
         items,
       });
+      clearFormDraft(DRAFT_KEY);
       notifySuccess("Entrée enregistrée", {
         description: "Le stock a été augmenté dans le dépôt choisi.",
         next: "Consultez le mouvement créé pour le détail.",
@@ -210,18 +261,25 @@ export function ReceivePurchaseForm({
         </CardContent>
       </Card>
 
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-sm font-medium">Lignes d&apos;articles</span>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="h-10"
-          onClick={() => setLines((prev) => [...prev, newLine()])}
-        >
-          <Plus />
-          Ajouter
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <ArticleBarcodeScan
+            articles={articles}
+            continuous
+            label="Scanner"
+            onArticle={(article) => applyScannedArticle(article)}
+          />
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => setLines((prev) => [...prev, newLine()])}
+          >
+            <Plus />
+            Ajouter
+          </Button>
+        </div>
       </div>
 
       <div className="space-y-4">
@@ -259,12 +317,22 @@ export function ReceivePurchaseForm({
               </CardHeader>
               <CardContent className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="space-y-2 md:col-span-2">
-                  <Label>Article</Label>
+                  <div className="flex items-center justify-between gap-2">
+                    <Label>Article</Label>
+                    <ArticleBarcodeScan
+                      articles={articles}
+                      size="sm"
+                      label="Scanner"
+                      onArticle={(article) => {
+                        updateLine(line.key, { article_id: article.id });
+                      }}
+                    />
+                  </div>
                   <Select
                     value={line.article_id || undefined}
                     onValueChange={(v) => updateLine(line.key, { article_id: v })}
                   >
-                    <SelectTrigger className="h-11 md:h-9">
+                    <SelectTrigger>
                       <SelectValue placeholder="Sélectionner un article" />
                     </SelectTrigger>
                     <SelectContent>
@@ -317,9 +385,20 @@ export function ReceivePurchaseForm({
                 </div>
                 {serialized ? (
                   <div className="space-y-2 md:col-span-2">
-                    <Label htmlFor={`serial-${line.key}`}>
-                      Numéros de série (un par ligne)
-                    </Label>
+                    <div className="flex items-center justify-between gap-2">
+                      <Label htmlFor={`serial-${line.key}`}>
+                        Numéros de série (un par ligne)
+                      </Label>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setSerialScanLineKey(line.key)}
+                      >
+                        <ScanBarcode className="size-4" />
+                        Scanner SN
+                      </Button>
+                    </div>
                     <Textarea
                       id={`serial-${line.key}`}
                       value={line.serial_numbers}
@@ -336,6 +415,41 @@ export function ReceivePurchaseForm({
           );
         })}
       </div>
+
+      <CameraBarcodeDialog
+        open={!!serialScanLineKey}
+        onOpenChange={(open) => {
+          if (!open) setSerialScanLineKey(null);
+        }}
+        title="Scanner un n° de série"
+        description="Chaque scan ajoute une ligne. Scannez autant d'équipements que la quantité."
+        onDetected={(code) => {
+          if (!serialScanLineKey) return true;
+          const target = lines.find((l) => l.key === serialScanLineKey);
+          if (!target) return true;
+          const existing = target.serial_numbers
+            .split("\n")
+            .map((s) => s.trim())
+            .filter(Boolean);
+          if (existing.includes(code)) {
+            notifyError(
+              new Error("Numéro déjà saisi."),
+              "Doublon",
+              "Ce n° de série est déjà sur la ligne.",
+            );
+            return true;
+          }
+          const next = [...existing, code].join("\n");
+          updateLine(serialScanLineKey, {
+            serial_numbers: next,
+            quantity: String(existing.length + 1),
+          });
+          notifySuccess("N° de série ajouté", {
+            description: code,
+          });
+          return true;
+        }}
+      />
 
       <FormStickyActions
         loading={loading}
