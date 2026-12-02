@@ -58,10 +58,13 @@ export function ArticleForm({
   article,
   categories,
   subcategories,
+  initialBarcode,
 }: {
   article?: Article | null;
   categories: Category[];
   subcategories: Subcategory[];
+  /** Prefill barcode (e.g. from camera scan → create flow). */
+  initialBarcode?: string | null;
 }) {
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
@@ -77,7 +80,7 @@ export function ArticleForm({
     brand: article?.brand ?? "",
     manufacturer: article?.manufacturer ?? "",
     model: article?.model ?? "",
-    barcode: article?.barcode ?? "",
+    barcode: article?.barcode ?? initialBarcode ?? "",
     tracking_mode: article?.tracking_mode ?? "QUANTITY",
     technical_specs: article?.technical_specs ?? {},
     notes: article?.notes ?? "",

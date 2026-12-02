@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Camera, Search } from "lucide-react";
 import { notifyError } from "@/lib/notify";
+import { normalizeBarcode } from "@/lib/barcode/normalize";
 import { createClient } from "@/lib/supabase/client";
 import { CameraBarcodeDialog } from "@/components/barcode/camera-barcode-dialog";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,10 @@ type ScanResult =
       barcode: string | null;
       articleId?: string;
       article?: string;
+    }
+  | {
+      kind: "unknown";
+      code: string;
     };
 
 export function BarcodeScanner() {
@@ -35,7 +40,7 @@ export function BarcodeScanner() {
   const [busy, setBusy] = useState(false);
 
   async function lookup(code: string) {
-    const value = code.trim();
+    const value = normalizeBarcode(code);
     if (!value) return;
     setBusy(true);
     setResult(null);
@@ -90,11 +95,7 @@ export function BarcodeScanner() {
             barcode: byRef.barcode,
           });
         } else {
-          notifyError(
-            new Error("Aucun article ou équipement trouvé."),
-            "Introuvable",
-            "Vérifiez le code ou créez l'article dans le catalogue.",
-          );
+          setResult({ kind: "unknown", code: value });
         }
       }
     } catch (err) {
@@ -187,7 +188,7 @@ export function BarcodeScanner() {
                     </Button>
                   </div>
                 </>
-              ) : (
+              ) : result.kind === "equipment" ? (
                 <>
                   <div>
                     <p className="font-medium">Équipement trouvé</p>
@@ -221,6 +222,26 @@ export function BarcodeScanner() {
                       </>
                     ) : null}
                   </div>
+                </>
+              ) : (
+                <>
+                  <div>
+                    <p className="font-medium">Code inconnu</p>
+                    <p className="font-mono text-muted-foreground">
+                      {result.code}
+                    </p>
+                    <p className="mt-1 text-muted-foreground">
+                      Aucun article dans le catalogue. Créez-le pour pouvoir
+                      scanner ce code ensuite.
+                    </p>
+                  </div>
+                  <Button asChild size="sm">
+                    <Link
+                      href={`/articles/nouveau?barcode=${encodeURIComponent(result.code)}`}
+                    >
+                      Créer l&apos;article
+                    </Link>
+                  </Button>
                 </>
               )}
             </div>

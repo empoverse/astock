@@ -8,8 +8,14 @@ export const metadata: Metadata = {
   title: "Nouvel article",
 };
 
-export default async function NouvelArticlePage() {
+export default async function NouvelArticlePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ barcode?: string }>;
+}) {
   const supabase = await createClient();
+  const params = await searchParams;
+  const initialBarcode = params.barcode?.trim() || null;
 
   const [{ data: categories }, { data: subcategories }] = await Promise.all([
     supabase
@@ -33,6 +39,7 @@ export default async function NouvelArticlePage() {
       <ArticleForm
         categories={(categories ?? []) as Category[]}
         subcategories={(subcategories ?? []) as Subcategory[]}
+        initialBarcode={initialBarcode}
       />
     </div>
   );

@@ -1,8 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BrowserMultiFormatReader, type IScannerControls } from "@zxing/browser";
-import { Camera, Flashlight, FlashlightOff } from "lucide-react";
+import {
+  BrowserMultiFormatReader,
+  type IScannerControls,
+} from "@zxing/browser";
+import { DecodeHintType, BarcodeFormat } from "@zxing/library";
+import { Camera, Check, Flashlight, FlashlightOff } from "lucide-react";
+import { normalizeBarcode } from "@/lib/barcode/normalize";
 import { notifyError } from "@/lib/notify";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,6 +19,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 
 type CameraBarcodeDialogProps = {
   open: boolean;
@@ -22,6 +28,8 @@ type CameraBarcodeDialogProps = {
   description?: string;
   onDetected: (code: string) => void | boolean | Promise<void | boolean>;
 };
+
+const SUCCESS_FLASH_MS = 550;
 
 export function CameraBarcodeDialog({
   open,
@@ -33,10 +41,14 @@ export function CameraBarcodeDialog({
   const videoRef = useRef<HTMLVideoElement>(null);
   const controlsRef = useRef<IScannerControls | null>(null);
   const handlingRef = useRef(false);
+  const onDetectedRef = useRef(onDetected);
   const [torchOn, setTorchOn] = useState(false);
   const [torchSupported, setTorchSupported] = useState(false);
   const [manual, setManual] = useState("");
   const [starting, setStarting] = useState(false);
+  const [detectedCode, setDetectedCode] = useState<string | null>(null);
+
+  onDetectedRef.current = onDetected;
 
   useEffect(() => {
     if (!open) {
@@ -44,12 +56,27 @@ export function CameraBarcodeDialog({
       setManual("");
       setTorchOn(false);
       setTorchSupported(false);
+      setDetectedCode(null);
       handlingRef.current = false;
       return;
     }
 
-    void startCamera();
+    let cancelled = false;
+    let attempts = 0;
+
+    async function boot() {
+      // Wait until Radix dialog mounts the video element.
+      while (!cancelled && !videoRef.current && attempts < 40) {
+        attempts += 1;
+        await new Promise((r) => window.setTimeout(r, 50));
+      }
+      if (cancelled || !videoRef.current) return;
+      await startCamera();
+    }
+
+    void boot();
     return () => {
+      cancelled = true;
       stopCamera();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- start/stop only when open flips
@@ -63,9 +90,27 @@ export function CameraBarcodeDialog({
   async function startCamera() {
     if (!videoRef.current) return;
     setStarting(true);
+    setDetectedCode(null);
+    handlingRef.current = false;
     try {
       stopCamera();
-      const reader = new BrowserMultiFormatReader();
+      const hints = new Map();
+      hints.set(DecodeHintType.TRY_HARDER, true);
+      hints.set(DecodeHintType.POSSIBLE_FORMATS, [
+        BarcodeFormat.EAN_13,
+        BarcodeFormat.EAN_8,
+        BarcodeFormat.UPC_A,
+        BarcodeFormat.UPC_E,
+        BarcodeFormat.CODE_128,
+        BarcodeFormat.CODE_39,
+        BarcodeFormat.QR_CODE,
+        BarcodeFormat.ITF,
+        BarcodeFormat.DATA_MATRIX,
+      ]);
+      const reader = new BrowserMultiFormatReader(hints, {
+        delayBetweenScanAttempts: 120,
+        delayBetweenScanSuccess: 800,
+      });
       const controls = await reader.decodeFromConstraints(
         {
           audio: false,
@@ -76,12 +121,9 @@ export function CameraBarcodeDialog({
           },
         },
         videoRef.current,
-        (result, error) => {
+        (result) => {
           if (result) {
             void handleCode(result.getText());
-          }
-          if (error && error.name !== "NotFoundException") {
-            // Continuous decode emits NotFoundException — ignore.
           }
         },
       );
@@ -136,25 +178,35 @@ export function CameraBarcodeDialog({
   }
 
   async function handleCode(raw: string) {
-    const code = raw.trim();
+    const code = normalizeBarcode(raw);
     if (!code || handlingRef.current) return;
     handlingRef.current = true;
+    setDetectedCode(code);
+
     try {
       if (typeof navigator !== "undefined" && "vibrate" in navigator) {
-        navigator.vibrate(40);
+        navigator.vibrate(50);
       }
-      const keepOpen = await onDetected(code);
+
+      // Green flash before callback / close so the user sees the hit.
+      await new Promise((r) => window.setTimeout(r, SUCCESS_FLASH_MS));
+
+      const keepOpen = await onDetectedRef.current(code);
       if (keepOpen === true) {
+        setDetectedCode(null);
         window.setTimeout(() => {
           handlingRef.current = false;
-        }, 900);
+        }, 700);
         return;
       }
       onOpenChange(false);
     } catch {
+      setDetectedCode(null);
       handlingRef.current = false;
     }
   }
+
+  const hit = Boolean(detectedCode);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -176,7 +228,23 @@ export function CameraBarcodeDialog({
             autoPlay
           />
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <div className="h-28 w-[78%] rounded-lg border-2 border-white/80 shadow-[0_0_0_9999px_rgba(0,0,0,0.35)]" />
+            <div
+              className={cn(
+                "relative h-28 w-[78%] rounded-lg border-2 transition-colors duration-200",
+                hit
+                  ? "border-emerald-400 shadow-[0_0_0_9999px_rgba(16,185,129,0.28)]"
+                  : "border-white/80 shadow-[0_0_0_9999px_rgba(0,0,0,0.35)]",
+              )}
+            >
+              {hit ? (
+                <div className="absolute inset-x-0 -bottom-10 flex justify-center">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500 px-3 py-1 text-xs font-medium text-white shadow">
+                    <Check className="size-3.5" />
+                    {detectedCode}
+                  </span>
+                </div>
+              ) : null}
+            </div>
           </div>
           {starting ? (
             <div className="absolute inset-0 flex items-center justify-center bg-black/50 text-sm text-white">
@@ -201,6 +269,7 @@ export function CameraBarcodeDialog({
             type="button"
             variant="outline"
             className="flex-1"
+            disabled={hit}
             onClick={() => void startCamera()}
           >
             Relancer la caméra
@@ -217,6 +286,7 @@ export function CameraBarcodeDialog({
               placeholder="Coller ou taper le code…"
               autoComplete="off"
               enterKeyHint="done"
+              disabled={hit}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
@@ -227,7 +297,7 @@ export function CameraBarcodeDialog({
             <Button
               type="button"
               onClick={() => void handleCode(manual)}
-              disabled={!manual.trim()}
+              disabled={!manual.trim() || hit}
             >
               OK
             </Button>

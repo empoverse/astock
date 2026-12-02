@@ -3,9 +3,15 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowDownToLine, ArrowUpFromLine, ScanBarcode } from "lucide-react";
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  Plus,
+  ScanBarcode,
+} from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { notifyError, notifySuccess } from "@/lib/notify";
+import { normalizeBarcode } from "@/lib/barcode/normalize";
+import { notifySuccess } from "@/lib/notify";
 import { CameraBarcodeDialog } from "@/components/barcode/camera-barcode-dialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -46,9 +52,10 @@ export function BarcodeNavScan({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [found, setFound] = useState<FoundArticle | null>(null);
+  const [unknownCode, setUnknownCode] = useState<string | null>(null);
 
   async function lookup(code: string) {
-    const value = code.trim();
+    const value = normalizeBarcode(code);
     if (!value) return true;
 
     const supabase = createClient();
@@ -82,12 +89,8 @@ export function BarcodeNavScan({
     }
 
     if (!article) {
-      notifyError(
-        new Error("Code inconnu"),
-        "Introuvable",
-        "Aucun article ou équipement ne correspond à ce code-barres.",
-      );
-      return true;
+      setUnknownCode(value);
+      return false;
     }
 
     notifySuccess("Code reconnu", {
@@ -163,6 +166,38 @@ export function BarcodeNavScan({
             </Button>
             <Button variant="ghost" asChild>
               <Link href={`/articles/${found?.id ?? ""}`}>Voir l&apos;article</Link>
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={!!unknownCode}
+        onOpenChange={(next) => {
+          if (!next) setUnknownCode(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Code inconnu</DialogTitle>
+            <DialogDescription>
+              Aucun article ne correspond à{" "}
+              <span className="font-mono text-foreground">{unknownCode}</span>.
+              Le catalogue est peut‑être vide, ou ce code n&apos;est pas encore
+              enregistré.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-2">
+            <Button asChild>
+              <Link
+                href={`/articles/nouveau?barcode=${encodeURIComponent(unknownCode ?? "")}`}
+              >
+                <Plus />
+                Créer l&apos;article avec ce code
+              </Link>
+            </Button>
+            <Button variant="outline" onClick={() => setUnknownCode(null)}>
+              Rescanner
             </Button>
           </div>
         </DialogContent>
