@@ -120,20 +120,21 @@ export function NotificationRealtimeProvider({
 
   const enablePush = useCallback(async () => {
     try {
-      const ok = await subscribeDevicePush();
-      setPushEnabled(ok);
-      if (ok) {
+      const result = await subscribeDevicePush();
+      setPushEnabled(result.ok);
+      if (result.ok) {
         void fetch("/api/push/sync-config", { method: "POST" });
-        notifyInfo("Push activé sur cet appareil", {
+        notifyInfo("Notification mobile activée", {
           description:
-            "WebSocket temps réel + notifications système sur mobile.",
-          next: "iPhone: ajoutez l’app à l’écran d’accueil (PWA).",
+            result.error ||
+            "Une alerte test a été envoyée. Les prochaines CRUD apparaîtront en popup.",
         });
       } else {
         notifyError(
-          new Error("Permission refusée"),
-          "Notifications bloquées",
-          "Autorisez les notifications dans les réglages du navigateur.",
+          new Error(result.error || "Activation refusée"),
+          "Push mobile impossible",
+          result.error ||
+            "Autorisez les notifications ou installez l’app sur l’écran d’accueil.",
         );
       }
     } catch (err) {
@@ -149,7 +150,15 @@ export function NotificationRealtimeProvider({
   useEffect(() => {
     void ensureServiceWorker();
     if (typeof window !== "undefined" && "Notification" in window) {
-      setPushEnabled(Notification.permission === "granted");
+      const granted = Notification.permission === "granted";
+      setPushEnabled(granted);
+      // Re-bind Web Push endpoint if OS permission was already granted.
+      if (granted) {
+        void subscribeDevicePush().then((r) => {
+          setPushEnabled(r.ok || granted);
+          if (r.ok) void fetch("/api/push/sync-config", { method: "POST" });
+        });
+      }
     }
     void refreshUnread();
   }, [refreshUnread]);

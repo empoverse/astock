@@ -9,7 +9,12 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("message", (event) => {
   const data = event.data;
-  if (!data || data.type !== "SHOW_NOTIFICATION") return;
+  if (!data) return;
+  if (data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+    return;
+  }
+  if (data.type !== "SHOW_NOTIFICATION") return;
   const { title, options } = data.payload || {};
   if (!title) return;
   event.waitUntil(

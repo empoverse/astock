@@ -32,12 +32,18 @@ export async function updateSession(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const isAuthRoute =
     pathname.startsWith("/connexion") || pathname.startsWith("/auth");
+  // Web Push dispatch from Supabase (pg_net) has no session cookie.
+  const isPushApi =
+    pathname.startsWith("/api/push/dispatch") ||
+    pathname.startsWith("/api/push/vapid-public-key");
   const isPublicAsset =
     pathname.startsWith("/_next") ||
     pathname.startsWith("/favicon") ||
+    pathname === "/sw.js" ||
+    pathname === "/manifest.webmanifest" ||
     pathname.includes(".");
 
-  if (!user && !isAuthRoute && !isPublicAsset) {
+  if (!user && !isAuthRoute && !isPublicAsset && !isPushApi) {
     const url = request.nextUrl.clone();
     url.pathname = "/connexion";
     url.searchParams.set("redirect", pathname);

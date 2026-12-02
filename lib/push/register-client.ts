@@ -16,51 +16,136 @@ export async function ensureServiceWorker(): Promise<ServiceWorkerRegistration |
   try {
     const reg = await navigator.serviceWorker.register("/sw.js", {
       scope: "/",
+      updateViaCache: "none",
     });
     await navigator.serviceWorker.ready;
+    // Ensure an active worker controls this page (needed for mobile popups).
+    if (reg.waiting) {
+      reg.waiting.postMessage({ type: "SKIP_WAITING" });
+    }
     return reg;
   } catch {
     return null;
   }
 }
 
+/** Show a real OS/mobile notification popup. */
 export async function showNotificationViaSW(
   title: string,
   options: NotificationOptions,
 ) {
-  const reg = await ensureServiceWorker();
-  if (reg?.active) {
-    reg.active.postMessage({
-      type: "SHOW_NOTIFICATION",
-      payload: { title, options },
-    });
-    return;
+  if (typeof window === "undefined") return;
+  if (!("Notification" in window)) return;
+  if (Notification.permission !== "granted") return;
+
+  const merged: NotificationOptions = {
+    icon: "/icons/icon-192.png",
+    badge: "/icons/icon-192.png",
+    ...options,
+  };
+
+  try {
+    const reg = await ensureServiceWorker();
+    // Prefer registration.showNotification — works on Android Chrome / installed PWA.
+    if (reg?.showNotification) {
+      await reg.showNotification(title, merged);
+      return;
+    }
+  } catch {
+    // fall through
   }
-  if (reg?.showNotification) {
-    await reg.showNotification(title, options);
-    return;
-  }
-  if (typeof Notification !== "undefined" && Notification.permission === "granted") {
-    new Notification(title, options);
+
+  try {
+    // Fallback (desktop / some mobile browsers with app in foreground).
+    const n = new Notification(title, merged);
+    n.onclick = () => {
+      const link =
+        typeof merged.data === "object" &&
+        merged.data &&
+        "link" in (merged.data as object)
+          ? String((merged.data as { link?: string }).link || "/notifications")
+          : "/notifications";
+      window.focus();
+      window.location.href = link;
+      n.close();
+    };
+  } catch {
+    // ignored
   }
 }
 
-export async function subscribeDevicePush(): Promise<boolean> {
-  if (typeof window === "undefined") return false;
-  if (!("Notification" in window) || !("serviceWorker" in navigator)) {
-    return false;
+export async function subscribeDevicePush(): Promise<{
+  ok: boolean;
+  error?: string;
+}> {
+  if (typeof window === "undefined") {
+    return { ok: false, error: "Fenêtre indisponible" };
+  }
+  if (!("Notification" in window)) {
+    return {
+      ok: false,
+      error: "Ce navigateur ne gère pas les notifications système.",
+    };
+  }
+  if (!("serviceWorker" in navigator)) {
+    return {
+      ok: false,
+      error: "Service Worker indisponible (utilisez Chrome/Safari PWA).",
+    };
   }
 
-  const permission = await Notification.requestPermission();
-  if (permission !== "granted") return false;
+  // iOS only supports Web Push for apps added to Home Screen.
+  const isIos =
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isStandalone =
+    window.matchMedia("(display-mode: standalone)").matches ||
+    // @ts-expect-error iOS Safari
+    window.navigator.standalone === true;
+  if (isIos && !isStandalone) {
+    return {
+      ok: false,
+      error:
+        "Sur iPhone: Partager → Sur l’écran d’accueil, puis rouvrez SRM Pilot et activez Push.",
+    };
+  }
+
+  let permission = Notification.permission;
+  if (permission !== "granted") {
+    permission = await Notification.requestPermission();
+  }
+  if (permission !== "granted") {
+    return {
+      ok: false,
+      error: "Permission refusée. Autorisez les notifications dans Réglages.",
+    };
+  }
 
   const reg = await ensureServiceWorker();
-  if (!reg) return false;
+  if (!reg) {
+    return { ok: false, error: "Impossible d’enregistrer le service worker." };
+  }
+
+  // Immediate test popup so the user sees it works.
+  await reg.showNotification("SRM Pilot — notifications actives", {
+    body: "Les alertes stock/interventions apparaîtront ici.",
+    tag: "srm-push-test",
+    icon: "/icons/icon-192.png",
+    badge: "/icons/icon-192.png",
+    data: { link: "/notifications" },
+  });
+
+  if (!("PushManager" in window)) {
+    // Permission + SW notification works; remote Web Push may be unavailable.
+    return { ok: true };
+  }
 
   const keyRes = await fetch("/api/push/vapid-public-key");
   if (!keyRes.ok) {
-    // Permission granted + SW ready — local SW notifications still work via websocket.
-    return true;
+    return {
+      ok: true,
+      error: "Clé VAPID absente — popup locale OK, push distant limité.",
+    };
   }
   const { publicKey } = (await keyRes.json()) as { publicKey: string };
 
@@ -73,7 +158,11 @@ export async function subscribeDevicePush(): Promise<boolean> {
   }
 
   const json = subscription.toJSON();
-  await fetch("/api/push/subscribe", {
+  if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) {
+    return { ok: false, error: "Abonnement push incomplet." };
+  }
+
+  const saveRes = await fetch("/api/push/subscribe", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -82,6 +171,15 @@ export async function subscribeDevicePush(): Promise<boolean> {
       userAgent: navigator.userAgent,
     }),
   });
+  if (!saveRes.ok) {
+    const err = await saveRes.json().catch(() => ({}));
+    return {
+      ok: false,
+      error:
+        (err as { error?: string }).error ||
+        "Échec d’enregistrement de l’appareil.",
+    };
+  }
 
-  return true;
+  return { ok: true };
 }

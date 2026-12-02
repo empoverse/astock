@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { ensurePushDispatchConfig } from "@/lib/push/sync-dispatch-config";
 
 type Body = {
   endpoint?: string;
@@ -36,6 +37,9 @@ export async function POST(request: Request) {
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
+
+  // Best-effort: keep pg_net dispatch URL/secret in sync for background push.
+  void ensurePushDispatchConfig();
 
   return NextResponse.json({ ok: true });
 }
